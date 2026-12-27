@@ -2,7 +2,7 @@
 
 A math-munching game built with React. You are a moth in a wardrobe: move across a knitted garment, eat every patch that fits the rule, and stay away from the pests.
 
-Topics: multiplication, division, multiples, factors, fraction types, equivalent fractions and fraction expressions, plus a mix of all seven. Each has three difficulties, which set the numbers and the grid: garments fit within 6 × 6 on easy, 7 × 7 on medium and 8 × 8 on hard.
+Topics: multiplication, division, multiples, factors, fraction types, equivalent fractions and fraction expressions, plus a mix of all seven. Each has three difficulties, which set the numbers and the largest garment: 6 × 6 on easy, 7 × 7 on medium and 8 × 8 on hard. Finishing all six garments moves you up a difficulty and adds a life.
 
 ## Run it
 
@@ -31,6 +31,7 @@ The workflow in `.github/workflows/deploy.yml` tests, builds and publishes the s
 | `src/engine.js` | Game rules: board sizes, garment shapes (levels), pests, scoring. No React. |
 | `src/App.jsx` | Clock, keyboard, sound and saved scores. |
 | `src/Board.jsx`, `Menu.jsx`, `Overlay.jsx`, `Sprites.jsx` | What you see. |
+| `src/freshness.js` | Reloads the menu when a newer version has been published. |
 | `src/sound.js` | Sounds, made in code. |
 | `tests/` | Checks on every topic and on the rules. |
 

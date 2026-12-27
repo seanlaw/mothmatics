@@ -30,7 +30,7 @@ const at = (r, c) => ({ transform: `translate(calc(var(--cw) * ${c}), calc(var(-
 export default function Board({ game, onTap }) {
   const { garment, moth, cells, pocket, pests } = game;
   return (
-    <div className={`board yarn-${garment.yarn}`} style={{ '--size': game.size }}>
+    <div className={`board yarn-${garment.yarn}`} style={{ '--rows': game.rows, '--cols': game.cols }}>
       {cells.map((cell) => (
         <Patch
           key={cell.id}

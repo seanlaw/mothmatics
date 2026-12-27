@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
-import { PESTS, garmentFor } from './engine.js';
+import { PESTS, SIZES, garmentFor } from './engine.js';
+import { LEVELS } from './Menu.jsx';
 import Parts from './Parts.jsx';
 import { Moth, Pest } from './Sprites.jsx';
 
@@ -70,6 +71,12 @@ export default function Overlay({ game, best, dispatch, onQuit, onRestart }) {
         <p>
           50 bonus points{game.spare ? ', and a spare moth joins you' : ''}. Next up: the {next}.
         </p>
+        {game.stepUp && (
+          <p>
+            <strong>You've reached {LEVELS[game.tier + 1].toLowerCase()}!</strong> You get an extra moth, the numbers get
+            bigger, and garments can now be up to {SIZES[game.tier + 1]} × {SIZES[game.tier + 1]}.
+          </p>
+        )}
         <Actions primary={`On to the ${next}`} onPrimary={() => dispatch({ type: 'next' })} />
       </>
     );

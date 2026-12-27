@@ -3,209 +3,203 @@
 import { makeRng } from './random.js';
 import { ruleFor } from './topics.js';
 
-/** Grid size for easy, medium and hard. Garments fit inside it and reach all four sides. */
+/** The largest grid a garment may use on easy, medium and hard. */
 export const SIZES = [6, 7, 8];
 
-// Garments are the levels, drawn once per grid size.
-// "x" is a knitted patch and "." is empty air.
+// Garments are the levels, drawn once each for easy, medium and hard.
+// "x" is a knitted patch and "." is empty air. A drawing may be smaller than the
+// largest grid, in either direction, but every patch must connect to the rest.
 export const GARMENTS = [
   {
-    name: 'Scarf',
-    yarn: 'mustard',
-    shapes: {
-      6: [
-        '.xxxx.',
+    name: 'Shirt',
+    yarn: 'tomato',
+    shapes: [
+      [
+        'xx..xx',
         'xxxxxx',
         '.xxxx.',
-        '.xx.xx',
-        '.xx.xx',
-        '.xx...',
+        '.xxxx.',
+        '.xxxx.',
       ],
-      7: [
-        '.xxxxx.',
+      [
+        'xxx.xxx',
         'xxxxxxx',
         'xxxxxxx',
-        '.xxxxx.',
-        '.xxx.xx',
-        '.xxx.xx',
-        '.xxx...',
+        '..xxx..',
+        '..xxx..',
+        '..xxx..',
       ],
-      8: [
-        '.xxxxxx.',
+      [
+        'xxx..xxx',
         'xxxxxxxx',
         'xxxxxxxx',
-        '.xxxxxx.',
-        '.xxx.xxx',
-        '.xxx.xxx',
-        '.xxx.xxx',
-        '.xxx....',
+        '..xxxx..',
+        '..xxxx..',
+        '..xxxx..',
+        '..xxxx..',
       ],
-    },
+    ],
   },
   {
     name: 'Sock',
     yarn: 'berry',
-    shapes: {
-      6: [
+    shapes: [
+      [
+        'xxx..',
+        'xxx..',
+        'xxx..',
+        'xxxxx',
+        'xxxxx',
+      ],
+      [
         'xxx...',
         'xxx...',
         'xxx...',
+        'xxx...',
+        'xxxxx.',
         'xxxxxx',
-        'xxxxxx',
-        '.xxxx.',
+        '.xxxxx',
       ],
-      7: [
+      [
         'xxxx...',
         'xxxx...',
         'xxxx...',
         'xxxx...',
+        'xxxx...',
+        'xxxxxx.',
         'xxxxxxx',
-        'xxxxxxx',
-        '.xxxxx.',
+        '.xxxxxx',
       ],
-      8: [
-        'xxxxx...',
-        'xxxxx...',
-        'xxxxx...',
-        'xxxxx...',
-        'xxxxxx..',
-        'xxxxxxxx',
-        'xxxxxxxx',
-        '.xxxxxx.',
-      ],
-    },
+    ],
   },
   {
     name: 'Beanie',
     yarn: 'sky',
-    shapes: {
-      6: [
+    shapes: [
+      [
+        '..xx..',
+        '.xxxx.',
+        '.xxxx.',
+        '.xxxx.',
+        'xxxxxx',
+      ],
+      [
+        '...x...',
+        '..xxx..',
+        '.xxxxx.',
+        '.xxxxx.',
+        '.xxxxx.',
+        'xxxxxxx',
+      ],
+      [
+        '...xx...',
+        '..xxxx..',
+        '.xxxxxx.',
+        '.xxxxxx.',
+        '.xxxxxx.',
+        'xxxxxxxx',
+        'xxxxxxxx',
+      ],
+    ],
+  },
+  {
+    name: 'Trousers',
+    yarn: 'lilac',
+    shapes: [
+      [
+        'xxxxx',
+        'xxxxx',
+        'xx.xx',
+        'xx.xx',
+        'xx.xx',
+        'xx.xx',
+      ],
+      [
+        'xxxxxxx',
+        'xxxxxxx',
+        'xxx.xxx',
+        'xx...xx',
+        'xx...xx',
+        'xx...xx',
+        'xx...xx',
+      ],
+      [
+        'xxxxxxx',
+        'xxxxxxx',
+        'xxxxxxx',
+        'xxx.xxx',
+        'xxx.xxx',
+        'xx...xx',
+        'xx...xx',
+        'xx...xx',
+      ],
+    ],
+  },
+  {
+    name: 'Mitten',
+    yarn: 'mustard',
+    shapes: [
+      [
+        '..xxx',
+        '..xxx',
+        'x.xxx',
+        'xxxxx',
+        '.xxxx',
+        '..xxx',
+      ],
+      [
+        '..xxx.',
+        '..xxxx',
+        'x.xxxx',
+        'xxxxxx',
+        '.xxxxx',
+        '..xxxx',
+        '..xxxx',
+      ],
+      [
+        '..xxxx.',
+        '..xxxxx',
+        '..xxxxx',
+        'x.xxxxx',
+        'xxxxxxx',
+        '.xxxxxx',
+        '..xxxxx',
+        '..xxxxx',
+      ],
+    ],
+  },
+  {
+    name: 'Dress',
+    yarn: 'mint',
+    shapes: [
+      [
+        '.x..x.',
+        '.xxxx.',
+        '..xx..',
         '..xx..',
         '.xxxx.',
         'xxxxxx',
-        'xxxxxx',
-        'xxxxxx',
-        'xxxxxx',
       ],
-      7: [
-        '...x...',
+      [
+        '.xx.xx.',
+        '.xxxxx.',
+        '..xxx..',
         '..xxx..',
         '.xxxxx.',
         'xxxxxxx',
         'xxxxxxx',
-        'xxxxxxx',
-        'xxxxxxx',
       ],
-      8: [
+      [
+        '.xx..xx.',
+        '.xxxxxx.',
+        '..xxxx..',
         '...xx...',
         '..xxxx..',
         '.xxxxxx.',
         'xxxxxxxx',
         'xxxxxxxx',
-        'xxxxxxxx',
-        'xxxxxxxx',
-        'xxxxxxxx',
       ],
-    },
-  },
-  {
-    name: 'Sweater',
-    yarn: 'tomato',
-    shapes: {
-      6: [
-        'xx..xx',
-        'xxxxxx',
-        'xxxxxx',
-        '.xxxx.',
-        '.xxxx.',
-        '.xxxx.',
-      ],
-      7: [
-        'xxx.xxx',
-        'xxxxxxx',
-        'xxxxxxx',
-        '..xxx..',
-        '..xxx..',
-        '..xxx..',
-        '..xxx..',
-      ],
-      8: [
-        'xxx..xxx',
-        'xxxxxxxx',
-        'xxxxxxxx',
-        'xxxxxxxx',
-        '..xxxx..',
-        '..xxxx..',
-        '..xxxx..',
-        '..xxxx..',
-      ],
-    },
-  },
-  {
-    name: 'Trousers',
-    yarn: 'lilac',
-    shapes: {
-      6: [
-        'xxxxxx',
-        'xxxxxx',
-        'xx..xx',
-        'xx..xx',
-        'xx..xx',
-        'xx..xx',
-      ],
-      7: [
-        'xxxxxxx',
-        'xxxxxxx',
-        'xxx.xxx',
-        'xxx.xxx',
-        'xxx.xxx',
-        'xxx.xxx',
-        'xxx.xxx',
-      ],
-      8: [
-        'xxxxxxxx',
-        'xxxxxxxx',
-        'xxxxxxxx',
-        'xxx..xxx',
-        'xxx..xxx',
-        'xxx..xxx',
-        'xxx..xxx',
-        'xxx..xxx',
-      ],
-    },
-  },
-  {
-    name: 'Blanket',
-    yarn: 'mint',
-    shapes: {
-      6: [
-        'xxxxxx',
-        'xxxxxx',
-        'xxxxxx',
-        'xxxxxx',
-        'xxxxxx',
-        'xxxxxx',
-      ],
-      7: [
-        'xxxxxxx',
-        'xxxxxxx',
-        'xxxxxxx',
-        'xxxxxxx',
-        'xxxxxxx',
-        'xxxxxxx',
-        'xxxxxxx',
-      ],
-      8: [
-        'xxxxxxxx',
-        'xxxxxxxx',
-        'xxxxxxxx',
-        'xxxxxxxx',
-        'xxxxxxxx',
-        'xxxxxxxx',
-        'xxxxxxxx',
-        'xxxxxxxx',
-      ],
-    },
+    ],
   },
 ];
 
@@ -226,37 +220,43 @@ const MAX_MOTHS = 5;
 const FLUTTER_MS = 110; // time per patch when flying to a tapped patch
 
 export const garmentFor = (level) => GARMENTS[(level - 1) % GARMENTS.length];
-export const cellAt = (s, r, c) => (r >= 0 && r < s.size && c >= 0 && c < s.size ? s.cells[s.lookup[r * s.size + c]] : undefined);
+export const cellAt = (s, r, c) => (c >= 0 && c < s.cols ? s.cells[s.lookup[r * s.cols + c]] : undefined);
 export const remaining = (s) => s.cells.filter((x) => x.item.ok && !x.eaten).length;
+
+/** 0 easy, 1 medium, 2 hard. A game steps up each time every garment has been finished. */
+const tierFor = (difficulty, level) => Math.min(2, difficulty + Math.floor((level - 1) / GARMENTS.length));
 
 function buildLevel(s, rng) {
   const garment = garmentFor(s.level);
-  const size = SIZES[s.difficulty];
-  const tier = Math.min(2, s.difficulty + Math.floor((s.level - 1) / GARMENTS.length));
+  const tier = tierFor(s.difficulty, s.level);
+  const shape = garment.shapes[tier];
+  const rows = shape.length;
+  const cols = shape[0].length;
   const rule = ruleFor(s.topic, rng, tier);
   const spots = [];
   const lookup = []; // grid position -> index in cells, for cellAt()
-  garment.shapes[size].forEach((row, r) => [...row].forEach((ch, c) => {
+  shape.forEach((row, r) => [...row].forEach((ch, c) => {
     if (ch !== 'x') return;
-    lookup[r * size + c] = spots.length;
+    lookup[r * cols + c] = spots.length;
     spots.push([r, c]);
   }));
 
-  const rightShare = 0.4 - (size - SIZES[0]) * 0.04; // small boards need more to eat
+  const rightShare = 0.4 - tier * 0.04; // small boards need more to eat
   const right = Math.round(spots.length * (rightShare + rng.next() * 0.08));
   const flags = rng.shuffle(spots.map((_, i) => i < right));
   const cells = spots.map(([r, c], i) => ({ id: `${r}-${c}`, r, c, eaten: false, item: rule.item(rng, flags[i]) }));
 
   // Start on the patch nearest the middle.
-  const mid = (size - 1) / 2;
-  const far = ([r, c]) => Math.hypot(r - mid, c - mid);
+  const far = ([r, c]) => Math.hypot(r - (rows - 1) / 2, c - (cols - 1) / 2);
   const start = spots.reduce((a, b) => (far(b) < far(a) ? b : a));
   const pocket = s.level > 1 ? rng.pick(cells.filter((x) => x.r !== start[0] || x.c !== start[1])).id : null;
 
   return {
     ...s,
     phase: 'playing',
-    size,
+    tier,
+    rows,
+    cols,
     garment,
     rule,
     cells,
@@ -343,15 +343,18 @@ export function munch(s) {
   };
   if (remaining(next) > 0) return next;
 
-  // Every third garment earns a spare moth.
+  // Every third garment earns a spare moth, up to a limit. Stepping up to
+  // medium or hard always adds one more.
   const spare = s.level % 3 === 0 && s.moths < MAX_MOTHS;
+  const stepUp = tierFor(s.difficulty, s.level + 1) > s.tier;
   return {
     ...next,
     goal: null,
     phase: 'cleared',
     score: next.score + 50,
-    moths: spare ? s.moths + 1 : s.moths,
+    moths: s.moths + spare + stepUp,
     spare,
+    stepUp,
     fx: fx(s, 'clear'),
   };
 }
@@ -416,8 +419,8 @@ export function stepToward(s, r, c) {
   return null;
 }
 
-const speedUp = (s) => Math.max(0.6, 1.25 - s.difficulty * 0.15 - s.level * 0.04);
-const crowd = (s) => (s.level < 3 ? 1 : s.level < 6 ? 2 : 3) + (s.size > 6 ? 1 : 0);
+const speedUp = (s) => Math.max(0.6, 1.25 - s.tier * 0.15 - s.level * 0.04);
+const crowd = (s) => (s.level < 3 ? 1 : s.level < 6 ? 2 : 3) + (s.tier > 0 ? 1 : 0);
 
 function spawn(s, rng) {
   const kinds = Object.keys(PESTS).filter((k) => PESTS[k].from <= s.level);

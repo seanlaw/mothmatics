@@ -10,13 +10,11 @@ const clear = (s) => {
 const pest = (kind, r, c, dir, more = {}) => ({ id: 99, kind, r, c, dir, warn: 0, wait: 10, steps: 9, ...more });
 
 describe('boards', () => {
-  it.each([[0, 6], [1, 7], [2, 8]])('at difficulty %i every garment fits a grid of %i, side to side, all reachable', (difficulty, size) => {
+  it.each([[0, 6], [1, 7], [2, 8]])('at difficulty %i every garment fits a grid of %i, is not a plain rectangle, and is all reachable', (difficulty, size) => {
     let s = start({ difficulty });
     for (let i = 0; i < g.GARMENTS.length; i++) {
-      for (const side of ['r', 'c']) {
-        const at = s.cells.map((x) => x[side]);
-        expect([Math.min(...at), Math.max(...at)]).toEqual([0, size - 1]);
-      }
+      expect(Math.max(s.rows, s.cols), s.garment.name).toBeLessThanOrEqual(size);
+      expect(s.cells.length, s.garment.name).toBeLessThan(s.rows * s.cols);
       for (const x of s.cells) {
         expect(g.cellAt(s, x.r, x.c)).toBe(x);
         if (x.r === s.moth.r && x.c === s.moth.c) continue;
@@ -61,12 +59,35 @@ describe('munching', () => {
   });
 });
 
+describe('stepping up', () => {
+  const finish = (s, levels) => {
+    for (let i = 0; i < levels; i++) s = g.nextLevel(clear(s));
+    return s;
+  };
+
+  it('moves to medium and then hard after every six garments, with one extra moth each time', () => {
+    const last = finish(start(), 5);
+    expect(last).toMatchObject({ level: 6, tier: 0 });
+    // Full on spare moths, so the only one gained is for stepping up.
+    const medium = g.nextLevel(clear({ ...last, moths: 5 }));
+    expect(medium).toMatchObject({ level: 7, tier: 1, moths: 6 });
+    expect(medium.cols).toBe(7);
+
+    const hard = g.nextLevel(clear({ ...finish(medium, 5), moths: 5 }));
+    expect(hard).toMatchObject({ level: 13, tier: 2, moths: 6 });
+    expect(hard.cols).toBe(8);
+
+    // Nothing comes after hard.
+    expect(clear({ ...finish(hard, 5), moths: 5 })).toMatchObject({ level: 18, moths: 5, stepUp: false });
+  });
+});
+
 describe('tapping', () => {
   it('flies to a far patch, and an arrow key takes over', () => {
-    let s = g.tap(start({ pests: false, difficulty: 2 }), 6, 7);
+    let s = g.tap(start({ pests: false, difficulty: 2 }), 6, 5);
     const flying = s;
     for (let i = 0; i < 40; i++) s = g.tick(s, 50);
-    expect(s).toMatchObject({ moth: { r: 6, c: 7 }, goal: null });
+    expect(s).toMatchObject({ moth: { r: 6, c: 5 }, goal: null });
     s = g.reducer(flying, { type: 'move', dir: 'left' });
     const { r, c } = s.moth;
     for (let i = 0; i < 40; i++) s = g.tick(s, 50);

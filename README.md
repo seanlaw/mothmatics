@@ -1,8 +1,8 @@
 # Mothmatics
 
-A math-munching game built with React. You are a moth in a wardrobe: move across an 8 × 8 knitted garment, eat every patch that fits the rule, and stay away from the pests.
+A math-munching game built with React. You are a moth in a wardrobe: move across a knitted garment, eat every patch that fits the rule, and stay away from the pests.
 
-Topics: multiplication, division, multiples, factors, fraction types, equivalent fractions and fraction expressions, plus a mix of all seven. Each has three difficulties.
+Topics: multiplication, division, multiples, factors, fraction types, equivalent fractions and fraction expressions, plus a mix of all seven. Each has three difficulties, which set the numbers and the grid: garments fit within 6 × 6 on easy, 7 × 7 on medium and 8 × 8 on hard.
 
 ## Run it
 
@@ -28,7 +28,7 @@ The workflow in `.github/workflows/deploy.yml` tests, builds and publishes the s
 | File | What it holds |
 | --- | --- |
 | `src/topics.js` | The question makers. Add or change topics and number ranges here. |
-| `src/engine.js` | Game rules: board size, garments (levels), pests, scoring. No React. |
+| `src/engine.js` | Game rules: board sizes, garment shapes (levels), pests, scoring. No React. |
 | `src/App.jsx` | Clock, keyboard, sound and saved scores. |
 | `src/Board.jsx`, `Menu.jsx`, `Overlay.jsx`, `Sprites.jsx` | What you see. |
 | `src/sound.js` | Sounds, made in code. |

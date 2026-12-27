@@ -1,5 +1,5 @@
 import { memo } from 'react';
-import { DIRS, SIZE } from './engine.js';
+import { DIRS } from './engine.js';
 import Parts from './Parts.jsx';
 import { Hole, Moth, Pest } from './Sprites.jsx';
 import { toText } from './topics.js';
@@ -30,7 +30,7 @@ const at = (r, c) => ({ transform: `translate(calc(var(--cw) * ${c}), calc(var(-
 export default function Board({ game, onTap }) {
   const { garment, moth, cells, pocket, pests } = game;
   return (
-    <div className={`board yarn-${garment.yarn}`} style={{ '--size': SIZE }}>
+    <div className={`board yarn-${garment.yarn}`} style={{ '--size': game.size }}>
       {cells.map((cell) => (
         <Patch
           key={cell.id}

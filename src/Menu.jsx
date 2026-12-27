@@ -1,9 +1,10 @@
-import { PESTS } from './engine.js';
+import { PESTS, SIZES } from './engine.js';
 import Parts from './Parts.jsx';
 import { Moth, Pest } from './Sprites.jsx';
 import { TOPICS } from './topics.js';
 
 export const LEVELS = ['Easy', 'Medium', 'Hard'];
+const NUMBERS = ['Small numbers', 'Bigger numbers', 'Biggest numbers'];
 const YARNS = ['mustard', 'berry', 'sky', 'tomato', 'lilac', 'mint', 'mustard', 'berry'];
 const CHOICES = [...TOPICS, { id: 'mix', name: 'A bit of everything', sample: ['A new topic each garment'] }];
 
@@ -26,6 +27,7 @@ export default function Menu({ settings, onChange, onStart }) {
             </button>
           ))}
         </div>
+        <p>{NUMBERS[settings.difficulty]}, boards up to {SIZES[settings.difficulty]} × {SIZES[settings.difficulty]}</p>
         <label className="switch">
           <input type="checkbox" checked={settings.pests} onChange={(e) => onChange({ pests: e.target.checked })} />
           Pests

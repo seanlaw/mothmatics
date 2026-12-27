@@ -10,10 +10,13 @@ const clear = (s) => {
 const pest = (kind, r, c, dir, more = {}) => ({ id: 99, kind, r, c, dir, warn: 0, wait: 10, steps: 9, ...more });
 
 describe('boards', () => {
-  it('every level is a full 8 × 8 board, all of it reachable', () => {
-    let s = start();
+  it.each([[0, 6], [1, 7], [2, 8]])('at difficulty %i every garment fits a grid of %i, side to side, all reachable', (difficulty, size) => {
+    let s = start({ difficulty });
     for (let i = 0; i < g.GARMENTS.length; i++) {
-      expect(s.cells).toHaveLength(64);
+      for (const side of ['r', 'c']) {
+        const at = s.cells.map((x) => x[side]);
+        expect([Math.min(...at), Math.max(...at)]).toEqual([0, size - 1]);
+      }
       for (const x of s.cells) {
         expect(g.cellAt(s, x.r, x.c)).toBe(x);
         if (x.r === s.moth.r && x.c === s.moth.c) continue;
@@ -60,10 +63,10 @@ describe('munching', () => {
 
 describe('tapping', () => {
   it('flies to a far patch, and an arrow key takes over', () => {
-    let s = g.tap(start({ pests: false }), 7, 7);
+    let s = g.tap(start({ pests: false, difficulty: 2 }), 6, 7);
     const flying = s;
     for (let i = 0; i < 40; i++) s = g.tick(s, 50);
-    expect(s).toMatchObject({ moth: { r: 7, c: 7 }, goal: null });
+    expect(s).toMatchObject({ moth: { r: 6, c: 7 }, goal: null });
     s = g.reducer(flying, { type: 'move', dir: 'left' });
     const { r, c } = s.moth;
     for (let i = 0; i < 40; i++) s = g.tick(s, 50);
@@ -89,26 +92,26 @@ describe('pests', () => {
   });
 
   it('a mothball rolls straight across and leaves', () => {
-    let s = ready({ pests: [pest('mothball', 5, 0, 'right')] });
+    let s = ready({ pests: [pest('mothball', 1, 0, 'right')] });
     const path = [];
     for (let i = 0; i < 200 && s.pests.length; i++) {
       path.push(s.pests[0].c);
       s = g.tick(s, 50);
     }
-    expect([...new Set(path)]).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
+    expect([...new Set(path)]).toEqual([0, 1, 2, 3, 4, 5]);
     expect(s.pests).toEqual([]);
   });
 
   it('a needle mends holes', () => {
-    let s = ready({ pests: [pest('needle', 3, 0, 'right')] });
-    s = { ...s, cells: s.cells.map((x) => (x.id === '3-1' ? { ...x, eaten: true } : x)) };
+    let s = ready({ pests: [pest('needle', 1, 0, 'right')] });
+    s = { ...s, cells: s.cells.map((x) => (x.id === '1-1' ? { ...x, eaten: true } : x)) };
     s = g.tick(s, 50);
-    expect(g.cellAt(s, 3, 1).eaten).toBe(false);
+    expect(g.cellAt(s, 1, 1).eaten).toBe(false);
   });
 
   it('a kitten closes in on the moth', () => {
     let s = ready();
-    s = { ...s, moth: { ...s.moth, r: 0, c: 0 }, pests: [pest('kitten', 3, 4, 'left')] };
+    s = { ...s, moth: { ...s.moth, r: 0, c: 1 }, pests: [pest('kitten', 3, 4, 'left')] };
     for (let i = 0; i < 400 && s.phase === 'playing'; i++) s = g.tick(s, 50);
     expect(s.oops).toEqual({ type: 'caught', pest: 'kitten' });
   });

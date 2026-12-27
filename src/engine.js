@@ -6,10 +6,19 @@ import { ruleFor } from './topics.js';
 /** The largest grid a garment may use on easy, medium and hard. */
 export const SIZES = [6, 7, 8];
 
+/** Levels in each difficulty. Every one gets a different garment, picked at random. */
+export const LEVELS_PER_TIER = 5;
+
 // Garments are the levels, drawn once each for easy, medium and hard.
 // "x" is a knitted patch and "." is empty air. A drawing may be smaller than the
 // largest grid, in either direction, but every patch must connect to the rest.
 export const GARMENTS = [
+  {
+    // The one garment that fills the whole grid.
+    name: 'Scarf',
+    yarn: 'mustard',
+    shapes: SIZES.map((n) => Array(n).fill('x'.repeat(n))),
+  },
   {
     name: 'Shirt',
     yarn: 'tomato',
@@ -73,7 +82,8 @@ export const GARMENTS = [
     ],
   },
   {
-    name: 'Beanie',
+    name: 'Canadian Touque',
+    inText: 'Canadian Touque', // keeps its capitals mid-sentence
     yarn: 'sky',
     shapes: [
       [
@@ -137,7 +147,7 @@ export const GARMENTS = [
   },
   {
     name: 'Mitten',
-    yarn: 'mustard',
+    yarn: 'cocoa',
     shapes: [
       [
         '..xxx',
@@ -211,23 +221,25 @@ export const PESTS = {
   mothball: { name: 'Mothball', from: 1, step: 620, life: 99, about: 'Rolls in a straight line.' },
   needle: { name: 'Needle', from: 2, step: 900, life: 9, about: 'Mends the holes you made.' },
   spider: { name: 'Spider', from: 3, step: 760, life: 18, about: 'Turns without warning.' },
-  kitten: { name: 'Kitten', from: 4, step: 980, life: 12, about: 'Chases you.' },
+  kitten: { name: 'Kitten', from: 4, step: 1500, life: 9, about: 'Slow, but it chases you.' },
 };
 
 const WARNING_MS = 1300;
 const GRACE_MS = 2200;
+const START_MOTHS = 5;
 const MAX_MOTHS = 5;
 const FLUTTER_MS = 110; // time per patch when flying to a tapped patch
 
-export const garmentFor = (level) => GARMENTS[(level - 1) % GARMENTS.length];
+export const garmentFor = (s, level) => GARMENTS[s.order[level - 1]];
+const pickGarments = (rng) => rng.shuffle(GARMENTS.map((_, i) => i)).slice(0, LEVELS_PER_TIER);
 export const cellAt = (s, r, c) => (c >= 0 && c < s.cols ? s.cells[s.lookup[r * s.cols + c]] : undefined);
 export const remaining = (s) => s.cells.filter((x) => x.item.ok && !x.eaten).length;
 
-/** 0 easy, 1 medium, 2 hard. A game steps up each time every garment has been finished. */
-const tierFor = (difficulty, level) => Math.min(2, difficulty + Math.floor((level - 1) / GARMENTS.length));
+/** 0 easy, 1 medium, 2 hard. A game steps up after every LEVELS_PER_TIER levels. */
+const tierFor = (difficulty, level) => Math.min(2, difficulty + Math.floor((level - 1) / LEVELS_PER_TIER));
 
 function buildLevel(s, rng) {
-  const garment = garmentFor(s.level);
+  const garment = garmentFor(s, s.level);
   const tier = tierFor(s.difficulty, s.level);
   const shape = garment.shapes[tier];
   const rows = shape.length;
@@ -275,20 +287,22 @@ function buildLevel(s, rng) {
 }
 
 export function newGame({ topic, difficulty, pests = true, seed }) {
+  const rng = makeRng(seed);
   return buildLevel(
     {
       topic,
       difficulty,
       pestsOn: pests,
+      order: pickGarments(rng),
       level: 1,
       score: 0,
-      moths: 3,
+      moths: START_MOTHS,
       misses: [],
       munched: 0,
       nextId: 1,
       fx: { n: 0, type: null },
     },
-    makeRng(seed),
+    rng,
   );
 }
 
@@ -347,6 +361,9 @@ export function munch(s) {
   // medium or hard always adds one more.
   const spare = s.level % 3 === 0 && s.moths < MAX_MOTHS;
   const stepUp = tierFor(s.difficulty, s.level + 1) > s.tier;
+  // The next five garments are picked now, so the player can be told what's next.
+  const rng = makeRng(s.seed);
+  const order = s.level % LEVELS_PER_TIER === 0 ? [...s.order, ...pickGarments(rng)] : s.order;
   return {
     ...next,
     goal: null,
@@ -355,6 +372,8 @@ export function munch(s) {
     moths: s.moths + spare + stepUp,
     spare,
     stepUp,
+    order,
+    seed: rng.seed(),
     fx: fx(s, 'clear'),
   };
 }
@@ -420,7 +439,8 @@ export function stepToward(s, r, c) {
 }
 
 const speedUp = (s) => Math.max(0.6, 1.25 - s.tier * 0.15 - s.level * 0.04);
-const crowd = (s) => (s.level < 3 ? 1 : s.level < 6 ? 2 : 3) + (s.tier > 0 ? 1 : 0);
+/** How many pests may be out at once: never more than two. */
+const crowd = (s) => (s.tier === 0 && s.level < 3 ? 1 : 2);
 
 function spawn(s, rng) {
   const kinds = Object.keys(PESTS).filter((k) => PESTS[k].from <= s.level);

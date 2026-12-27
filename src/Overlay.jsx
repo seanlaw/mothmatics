@@ -63,13 +63,13 @@ export default function Overlay({ game, best, dispatch, onQuit, onRestart }) {
       </>
     );
   } else if (phase === 'cleared') {
-    const next = garmentFor(game.level + 1).name.toLowerCase();
+    const { name, inText = name.toLowerCase() } = garmentFor(game, game.level + 1);
     body = (
       <>
         <div className="dialog-art"><Moth /></div>
         <h2>{game.garment.name} finished!</h2>
         <p>
-          50 bonus points{game.spare ? ', and a spare moth joins you' : ''}. Next up: the {next}.
+          50 bonus points{game.spare ? ', and a spare moth joins you' : ''}. Next up: the {inText}.
         </p>
         {game.stepUp && (
           <p>
@@ -77,7 +77,7 @@ export default function Overlay({ game, best, dispatch, onQuit, onRestart }) {
             bigger, and garments can now be up to {SIZES[game.tier + 1]} × {SIZES[game.tier + 1]}.
           </p>
         )}
-        <Actions primary={`On to the ${next}`} onPrimary={() => dispatch({ type: 'next' })} />
+        <Actions primary={`On to the ${inText}`} onPrimary={() => dispatch({ type: 'next' })} />
       </>
     );
   } else {

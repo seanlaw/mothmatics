@@ -6,6 +6,18 @@
     <title>Mothmatics</title>
     <meta name="description" content="A math-munching game: guide a hungry moth across a knitted garment and eat every patch that fits the rule." />
     <meta name="theme-color" content="#0d3640" />
+    <script>
+      // A cached copy of this page can point at files that a newer deploy has removed.
+      // If one fails to load, fetch the current page, at most once every 10 seconds.
+      addEventListener('error', (e) => {
+        if (!e.target.matches?.('script, link')) return;
+        try {
+          if (Date.now() - sessionStorage.getItem('recovered-at') < 10000) return;
+          sessionStorage.setItem('recovered-at', Date.now());
+          location.reload();
+        } catch { /* Storage is blocked, so a repeat could not be prevented. */ }
+      }, true);
+    </script>
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
   </head>
   <body>

@@ -32,6 +32,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
 .yarn-tomato { --yarn: #d9583b; }
 .yarn-lilac { --yarn: #9b7fd0; }
 .yarn-mint { --yarn: #4fae8b; }
+.yarn-cocoa { --yarn: #b07a4f; }
 .knit { background: var(--stitches), var(--yarn); }
 
 /* Fractions */

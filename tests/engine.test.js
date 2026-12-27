@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import * as g from '../src/engine.js';
 
-const start = (over = {}) => g.newGame({ topic: 'multiples', difficulty: 0, seed: 7, ...over });
+// A game that opens on the scarf, so tests can count on a full grid.
+const SCARF_FIRST = Array.from({ length: 100 }, (_, i) => i + 1).find(
+  (seed) => g.newGame({ topic: 'multiples', difficulty: 0, seed }).garment.name === 'Scarf',
+);
+
+const start = (over = {}) => g.newGame({ topic: 'multiples', difficulty: 0, seed: SCARF_FIRST, ...over });
 const put = (s, cell) => ({ ...s, moth: { ...s.moth, r: cell.r, c: cell.c } });
 const clear = (s) => {
   while (s.phase === 'playing') s = g.munch(put(s, s.cells.find((x) => x.item.ok && !x.eaten)));
@@ -10,19 +15,47 @@ const clear = (s) => {
 const pest = (kind, r, c, dir, more = {}) => ({ id: 99, kind, r, c, dir, warn: 0, wait: 10, steps: 9, ...more });
 
 describe('boards', () => {
-  it.each([[0, 6], [1, 7], [2, 8]])('at difficulty %i every garment fits a grid of %i, is not a plain rectangle, and is all reachable', (difficulty, size) => {
-    let s = start({ difficulty });
-    for (let i = 0; i < g.GARMENTS.length; i++) {
+  it.each([[0, 6], [1, 7], [2, 8]])('at difficulty %i every garment fits a grid of %i and is all reachable, and only the scarf is a full grid', (difficulty, size) => {
+    const seen = new Set();
+    for (let seed = 1; seed <= 20; seed++) {
+      const s = start({ difficulty, seed });
+      seen.add(s.garment.name);
       expect(Math.max(s.rows, s.cols), s.garment.name).toBeLessThanOrEqual(size);
-      expect(s.cells.length, s.garment.name).toBeLessThan(s.rows * s.cols);
+      if (s.garment.name === 'Scarf') expect(s.cells).toHaveLength(size * size);
+      else expect(s.cells.length, s.garment.name).toBeLessThan(s.rows * s.cols);
       for (const x of s.cells) {
         expect(g.cellAt(s, x.r, x.c)).toBe(x);
         if (x.r === s.moth.r && x.c === s.moth.c) continue;
         expect(g.stepToward(s, x.r, x.c), `${s.garment.name} ${x.id}`).toBeTruthy();
       }
-      s = g.nextLevel(clear(s));
     }
-    expect(s.level).toBe(g.GARMENTS.length + 1);
+    expect(seen.size).toBe(g.GARMENTS.length);
+  });
+});
+
+describe('garment order', () => {
+  const names = (seed) => {
+    let s = start({ seed });
+    const seen = [];
+    for (let i = 0; i < 15; i++) {
+      seen.push(s.garment.name);
+      s = clear(s);
+      const promised = g.garmentFor(s, s.level + 1).name;
+      s = g.nextLevel(s);
+      expect(s.garment.name).toBe(promised);
+    }
+    return [seen.slice(0, 5), seen.slice(5, 10), seen.slice(10)];
+  };
+  const games = Array.from({ length: 30 }, (_, i) => names(i + 1));
+
+  it('never repeats a garment within a difficulty', () => {
+    for (const five of games.flat()) expect(new Set(five).size).toBe(5);
+  });
+
+  it('is random: any garment can come first, and each game and difficulty differs', () => {
+    expect(new Set(games.map((x) => x[0][0])).size).toBe(g.GARMENTS.length);
+    expect(new Set(games.map((x) => x[0].join())).size).toBeGreaterThan(20);
+    expect(games.filter((x) => x[0].join() !== x[1].join()).length).toBeGreaterThan(20);
   });
 });
 
@@ -40,19 +73,19 @@ describe('munching', () => {
   it('costs a moth for a wrong patch and records why', () => {
     let s = start();
     s = g.munch(put(s, s.cells.find((x) => !x.item.ok)));
-    expect(s).toMatchObject({ phase: 'oops', moths: 2, oops: { type: 'wrong' } });
+    expect(s).toMatchObject({ phase: 'oops', moths: 4, oops: { type: 'wrong' } });
     expect(s.misses).toHaveLength(1);
     expect(g.resume(s).phase).toBe('playing');
   });
 
   it('ends the game when the moths run out', () => {
     let s = start();
-    for (let i = 0; i < 3; i++) s = g.munch(put(g.resume(s), s.cells.find((x) => !x.item.ok && !x.eaten)));
+    for (let i = 0; i < 5; i++) s = g.munch(put(g.resume(s), s.cells.find((x) => !x.item.ok && !x.eaten)));
     expect(s).toMatchObject({ phase: 'over', moths: 0 });
   });
 
   it('clears the garment, then gives a spare moth on the third', () => {
-    let s = clear(start());
+    let s = clear({ ...start(), moths: 3 });
     expect(s.phase).toBe('cleared');
     s = clear(g.nextLevel(clear(g.nextLevel(s))));
     expect(s).toMatchObject({ level: 3, moths: 4, spare: true });
@@ -65,20 +98,18 @@ describe('stepping up', () => {
     return s;
   };
 
-  it('moves to medium and then hard after every six garments, with one extra moth each time', () => {
-    const last = finish(start(), 5);
-    expect(last).toMatchObject({ level: 6, tier: 0 });
+  it('moves to medium and then hard after every five levels, with one extra moth each time', () => {
+    const last = finish(start(), 4);
+    expect(last).toMatchObject({ level: 5, tier: 0 });
     // Full on spare moths, so the only one gained is for stepping up.
     const medium = g.nextLevel(clear({ ...last, moths: 5 }));
-    expect(medium).toMatchObject({ level: 7, tier: 1, moths: 6 });
-    expect(medium.cols).toBe(7);
+    expect(medium).toMatchObject({ level: 6, tier: 1, moths: 6 });
 
-    const hard = g.nextLevel(clear({ ...finish(medium, 5), moths: 5 }));
-    expect(hard).toMatchObject({ level: 13, tier: 2, moths: 6 });
-    expect(hard.cols).toBe(8);
+    const hard = g.nextLevel(clear({ ...finish(medium, 4), moths: 5 }));
+    expect(hard).toMatchObject({ level: 11, tier: 2, moths: 6 });
 
     // Nothing comes after hard.
-    expect(clear({ ...finish(hard, 5), moths: 5 })).toMatchObject({ level: 18, moths: 5, stepUp: false });
+    expect(clear({ ...finish(hard, 4), moths: 5 })).toMatchObject({ level: 15, moths: 5, stepUp: false });
   });
 });
 
@@ -130,6 +161,11 @@ describe('pests', () => {
     expect(g.cellAt(s, 1, 1).eaten).toBe(false);
   });
 
+  it('the kitten is clearly the slowest', () => {
+    const { kitten, ...others } = g.PESTS;
+    for (const p of Object.values(others)) expect(kitten.step).toBeGreaterThan(p.step * 1.5);
+  });
+
   it('a kitten closes in on the moth', () => {
     let s = ready();
     s = { ...s, moth: { ...s.moth, r: 0, c: 1 }, pests: [pest('kitten', 3, 4, 'left')] };
@@ -141,6 +177,21 @@ describe('pests', () => {
     let s = start({ pests: false });
     for (let i = 0; i < 2000; i++) s = g.tick(s, 50);
     expect(s.pests).toEqual([]);
+  });
+
+  it('never number more than two', () => {
+    for (const difficulty of [0, 1, 2]) {
+      let s = start({ difficulty });
+      let most = 0;
+      for (let level = 1; level < 12; level++) {
+        for (let i = 0; i < 1200; i++) {
+          s = g.tick({ ...s, grace: 1e6 }, 50);
+          most = Math.max(most, s.pests.length);
+        }
+        s = g.nextLevel(clear(s));
+      }
+      expect(most).toBe(2);
+    }
   });
 
   it('never leave the garment over a long random run', () => {

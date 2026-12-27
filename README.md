@@ -2,7 +2,7 @@
 
 A math-munching game built with React. You are a moth in a wardrobe: move across a knitted garment, eat every patch that fits the rule, and stay away from the pests.
 
-Topics: multiplication, division, multiples, factors, fraction types, equivalent fractions and fraction expressions, plus a mix of all seven. Each has three difficulties, which set the numbers and the largest garment: 6 × 6 on easy, 7 × 7 on medium and 8 × 8 on hard. Finishing all six garments moves you up a difficulty and adds a life.
+Topics: multiplication, division, multiples, factors, fraction types, equivalent fractions and fraction expressions, plus a mix of all seven. Each has three difficulties, which set the numbers and the largest garment: 6 × 6 on easy, 7 × 7 on medium and 8 × 8 on hard. Each difficulty has five levels, each a different garment picked at random from seven. Finishing all five moves you up a difficulty and adds a life.
 
 ## Run it
 

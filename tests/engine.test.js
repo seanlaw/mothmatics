@@ -1,0 +1,113 @@
+import { describe, expect, it } from 'vitest';
+import * as g from '../src/engine.js';
+
+const start = (over = {}) => g.newGame({ topic: 'multiples', difficulty: 0, seed: 7, ...over });
+const put = (s, cell) => ({ ...s, moth: { ...s.moth, r: cell.r, c: cell.c } });
+const clear = (s) => {
+  while (s.phase === 'playing') s = g.munch(put(s, s.cells.find((x) => x.item.ok && !x.eaten)));
+  return s;
+};
+const pest = (kind, r, c, dir, more = {}) => ({ id: 99, kind, r, c, dir, warn: 0, wait: 10, steps: 9, ...more });
+
+describe('boards', () => {
+  it('every garment is in one piece', () => {
+    let s = start();
+    for (let i = 0; i < g.GARMENTS.length; i++) {
+      for (const x of s.cells) {
+        if (x.r === s.moth.r && x.c === s.moth.c) continue;
+        expect(g.stepToward(s, x.r, x.c), `${s.garment.name} ${x.id}`).toBeTruthy();
+      }
+      s = g.nextLevel(clear(s));
+    }
+    expect(s.level).toBe(g.GARMENTS.length + 1);
+  });
+});
+
+describe('munching', () => {
+  it('scores right patches and grows with the streak', () => {
+    let s = start();
+    const [a, b] = s.cells.filter((x) => x.item.ok);
+    s = g.munch(put(s, a));
+    expect(s.score).toBe(10);
+    expect(g.munch(s)).toBe(s); // a hole can't be eaten twice
+    s = g.munch(put(s, b));
+    expect(s.score).toBe(21);
+  });
+
+  it('costs a moth for a wrong patch and records why', () => {
+    let s = start();
+    s = g.munch(put(s, s.cells.find((x) => !x.item.ok)));
+    expect(s).toMatchObject({ phase: 'oops', moths: 2, oops: { type: 'wrong' } });
+    expect(s.misses).toHaveLength(1);
+    expect(g.resume(s).phase).toBe('playing');
+  });
+
+  it('ends the game when the moths run out', () => {
+    let s = start();
+    for (let i = 0; i < 3; i++) s = g.munch(put(g.resume(s), s.cells.find((x) => !x.item.ok && !x.eaten)));
+    expect(s).toMatchObject({ phase: 'over', moths: 0 });
+  });
+
+  it('clears the garment, then gives a spare moth on the third', () => {
+    let s = clear(start());
+    expect(s.phase).toBe('cleared');
+    s = clear(g.nextLevel(clear(g.nextLevel(s))));
+    expect(s).toMatchObject({ level: 3, moths: 4, spare: true });
+  });
+});
+
+describe('pests', () => {
+  const ready = (over) => ({ ...start(), grace: 0, spawnIn: 1e9, ...over });
+
+  it('catch the moth, but not during the grace period or in a pocket', () => {
+    const s = ready();
+    const on = { pests: [pest('spider', s.moth.r, s.moth.c, 'up', { wait: 500 })] };
+    expect(g.tick({ ...s, ...on }, 50)).toMatchObject({ phase: 'oops', oops: { type: 'caught', pest: 'spider' } });
+    expect(g.tick({ ...s, ...on, grace: 900 }, 50).phase).toBe('playing');
+    expect(g.tick({ ...s, ...on, pocket: `${s.moth.r}-${s.moth.c}` }, 50).phase).toBe('playing');
+  });
+
+  it('a mothball rolls straight across and leaves', () => {
+    let s = ready({ pests: [pest('mothball', 3, 0, 'right')] });
+    const path = [];
+    for (let i = 0; i < 200 && s.pests.length; i++) {
+      path.push(s.pests[0].c);
+      s = g.tick(s, 50);
+    }
+    expect([...new Set(path)]).toEqual([0, 1, 2, 3, 4]);
+    expect(s.pests).toEqual([]);
+  });
+
+  it('a needle mends holes', () => {
+    let s = ready({ pests: [pest('needle', 3, 0, 'right')] });
+    s = { ...s, cells: s.cells.map((x) => (x.id === '3-1' ? { ...x, eaten: true } : x)) };
+    s = g.tick(s, 50);
+    expect(g.cellAt(s, 3, 1).eaten).toBe(false);
+  });
+
+  it('a kitten closes in on the moth', () => {
+    let s = ready();
+    s = { ...s, moth: { ...s.moth, r: 0, c: 0 }, pests: [pest('kitten', 3, 4, 'left')] };
+    for (let i = 0; i < 400 && s.phase === 'playing'; i++) s = g.tick(s, 50);
+    expect(s.oops).toEqual({ type: 'caught', pest: 'kitten' });
+  });
+
+  it('stay away when switched off', () => {
+    let s = start({ pests: false });
+    for (let i = 0; i < 2000; i++) s = g.tick(s, 50);
+    expect(s.pests).toEqual([]);
+  });
+
+  it('never leave the garment over a long random run', () => {
+    for (let seed = 1; seed <= 12; seed++) {
+      let s = start({ seed, topic: 'mix', difficulty: 2 });
+      for (let level = 1; level < 7; level++) {
+        for (let i = 0; i < 1500; i++) {
+          s = g.tick({ ...s, grace: 1e6 }, 50);
+          for (const p of s.pests) expect(g.cellAt(s, p.r, p.c)).toBeTruthy();
+        }
+        s = g.nextLevel(clear(s));
+      }
+    }
+  });
+});

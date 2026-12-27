@@ -1,0 +1,39 @@
+# Mothmatics
+
+A math-munching game built with React. You are a moth in a wardrobe: move across a knitted garment, eat every patch that fits the rule, and stay away from the pests.
+
+Topics: multiplication, division, multiples, factors, fraction types, equivalent fractions and fraction expressions, plus a mix of all seven. Each has three difficulties.
+
+## Run it
+
+Needs Node.js 20.19 or later in the 20 series, or 22.12 or later.
+
+```sh
+npm install
+npm run dev      # play at the address it prints
+npm test         # check the questions and the game rules
+npm run build    # write the static site to dist/
+```
+
+## Put it on GitHub Pages
+
+1. Push this folder to a GitHub repository, on `main` or `master`.
+2. In the repository, open Settings, then Pages, and set Source to "GitHub Actions".
+3. Push again, or run "Deploy to GitHub Pages" from the Actions tab.
+
+The workflow in `.github/workflows/deploy.yml` tests, builds and publishes the site. Asset paths are relative, so the repository can have any name.
+
+## Where things are
+
+| File | What it holds |
+| --- | --- |
+| `src/topics.js` | The question makers. Add or change topics and number ranges here. |
+| `src/engine.js` | Game rules: garments (levels), pests, scoring. No React. |
+| `src/App.jsx` | Clock, keyboard, sound and saved scores. |
+| `src/Board.jsx`, `Menu.jsx`, `Overlay.jsx`, `Sprites.jsx` | What you see. |
+| `src/sound.js` | Sounds, made in code. |
+| `tests/` | Checks on every topic and on the rules. |
+
+Best scores and settings stay in the player's own browser.
+
+Fonts: Bagel Fat One and Atkinson Hyperlegible, both under the SIL Open Font License.

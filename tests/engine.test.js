@@ -109,18 +109,26 @@ describe('stepping up', () => {
     return s;
   };
 
-  it('moves to medium and then hard after every five levels, with one extra moth each time', () => {
+  it('moves to medium and then hard after every five levels, with a moth back each time', () => {
     const last = finish(start(), 4);
     expect(last).toMatchObject({ level: 5, tier: 0 });
-    // Full on spare moths, so the only one gained is for stepping up.
-    const medium = g.nextLevel(clear({ ...last, moths: 5 }));
-    expect(medium).toMatchObject({ level: 6, tier: 1, moths: 6 });
+    const medium = g.nextLevel(clear({ ...last, moths: 3 }));
+    expect(medium).toMatchObject({ level: 6, tier: 1, moths: 4 });
 
-    const hard = g.nextLevel(clear({ ...finish(medium, 4), moths: 5 }));
-    expect(hard).toMatchObject({ level: 11, tier: 2, moths: 6 });
+    const hard = g.nextLevel(clear({ ...finish(medium, 4), moths: 2 }));
+    expect(hard).toMatchObject({ level: 11, tier: 2, moths: 3 });
 
     // Nothing comes after hard.
-    expect(clear({ ...finish(hard, 4), moths: 5 })).toMatchObject({ level: 15, moths: 5, stepUp: false });
+    expect(clear({ ...finish(hard, 4), moths: 5 })).toMatchObject({ level: 15, stepUp: false });
+  });
+
+  it('never goes over five moths', () => {
+    let s = start();
+    for (let i = 0; i < 16; i++) {
+      s = clear(s);
+      expect(s).toMatchObject({ moths: 5, spare: false });
+      s = g.nextLevel(s);
+    }
   });
 });
 

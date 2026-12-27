@@ -92,9 +92,9 @@ li:last-child .tag-sample { font-size: 17px; }
 .stat { display: grid; line-height: 1.2; }
 .stat span { font-size: 14px; }
 .stat strong { font-size: 18px; white-space: nowrap; }
-.lives { display: flex; align-items: center; gap: 2px; margin-left: auto; }
+.lives { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 2px; margin-left: auto; }
 .lives .sprite { width: 34px; }
-.pause { min-height: 44px; padding: 0 16px; border-radius: 10px; background: var(--wardrobe-deep); }
+.pause { flex: none; min-height: 44px; padding: 0 16px; border-radius: 10px; background: var(--wardrobe-deep); }
 .rule { text-align: center; }
 .rule h1 { font-size: clamp(26px, 6vw, 42px); color: var(--pop); }
 .rule .frac { font-size: 0.72em; }
@@ -221,14 +221,23 @@ li:last-child .tag-sample { font-size: 17px; }
 }
 @media (max-width: 420px) {
   .hud { gap: 10px; }
-  .lives .sprite { width: 21px; }
+  .stat + .stat { flex: none; }
+  /* Two rows of up to three moths fit beside the score. */
+  .lives { flex: none; max-width: 80px; }
+  .lives .sprite { width: 24px; }
   .pause { padding: 0 11px; }
+}
+@media (max-width: 350px) {
+  .hud { gap: 7px; }
+  .lives { max-width: 66px; }
+  .lives .sprite { width: 20px; }
+  .pause { padding: 0 8px; }
 }
 /* A phone on its side: controls sit either side of the board. */
 @media (hover: none) and (pointer: coarse) and (orientation: landscape) and (max-height: 520px) {
   .game { grid-template: 'hud rule rule' auto 'hud stage munch' minmax(0, 1fr) 'arrows stage munch' auto / 176px minmax(0, 1fr) 108px; gap: 4px 10px; padding: 6px 10px; }
   .hud { grid-area: hud; flex-wrap: wrap; align-content: start; }
-  .lives { margin-left: 0; order: 1; width: 100%; }
+  .lives { justify-content: flex-start; margin-left: 0; order: 1; width: 100%; max-width: none; }
   .rule { grid-area: rule; display: flex; align-items: center; gap: 14px; }
   .rule h1 { font-size: 24px; }
   .stage { grid-area: stage; }

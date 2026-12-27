@@ -369,10 +369,10 @@ export function munch(s) {
   };
   if (remaining(next) > 0) return next;
 
-  // Every third garment earns a spare moth, up to a limit. Stepping up to
-  // medium or hard always adds one more.
-  const spare = s.level % 3 === 0 && s.moths < MAX_MOTHS;
+  // Every third garment earns a moth, and so does stepping up to medium or hard,
+  // but a player never has more than MAX_MOTHS.
   const stepUp = tierFor(s.difficulty, s.level + 1) > s.tier;
+  const spare = (stepUp || s.level % 3 === 0) && s.moths < MAX_MOTHS;
   // The next five garments are picked now, so the player can be told what's next.
   const rng = makeRng(s.seed);
   const order = s.level % LEVELS_PER_TIER === 0 ? [...s.order, ...pickGarments(rng)] : s.order;
@@ -381,7 +381,7 @@ export function munch(s) {
     goal: null,
     phase: 'cleared',
     score: next.score + 50,
-    moths: s.moths + spare + stepUp,
+    moths: s.moths + spare,
     spare,
     stepUp,
     order,

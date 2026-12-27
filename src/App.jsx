@@ -122,8 +122,7 @@ export default function App() {
         <div className="stat"><span>{game.garment.name}</span><strong>Level {game.level}</strong></div>
         <div className="stat"><span>{LEVELS[game.tier]}</span><strong>{game.score} points</strong></div>
         <div className="lives" role="img" aria-label={`${game.moths} moths left`}>
-          {Array.from({ length: game.moths > 4 ? 1 : game.moths }, (_, i) => <Moth key={i} />)}
-          {game.moths > 4 && <strong>× {game.moths}</strong>}
+          {Array.from({ length: game.moths }, (_, i) => <Moth key={i} />)}
         </div>
         <button type="button" className="pause" onClick={(e) => { e.currentTarget.blur(); dispatch({ type: 'pause' }); }}>
           Pause

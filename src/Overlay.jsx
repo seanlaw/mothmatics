@@ -57,8 +57,8 @@ export default function Overlay({ game, best, dispatch, onQuit, onRestart }) {
         </p>
         {game.stepUp && (
           <p>
-            <strong>You've reached {LEVELS[game.tier + 1].toLowerCase()}!</strong> You get an extra moth, the numbers get
-            bigger, and garments can now be up to {SIZES[game.tier + 1]} × {SIZES[game.tier + 1]}.
+            <strong>You've reached {LEVELS[game.tier + 1].toLowerCase()}!</strong> The numbers get bigger, and garments
+            can now be up to {SIZES[game.tier + 1]} × {SIZES[game.tier + 1]}.
           </p>
         )}
         <Actions primary={`On to the ${inText}`} onPrimary={() => dispatch({ type: 'next' })} />

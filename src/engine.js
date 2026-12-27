@@ -1,5 +1,6 @@
 // Game rules. No React and no timers in here: every function takes a state and
 // returns a new one, and time only moves when tick() is called.
+import { answer, isPassed, nextQuestion, showLesson, startLesson } from './lesson.js';
 import { makeRng } from './random.js';
 import { ruleFor } from './topics.js';
 
@@ -228,6 +229,8 @@ const WARNING_MS = 1300;
 const GRACE_MS = 2200;
 const START_MOTHS = 5;
 const MAX_MOTHS = 5;
+/** Moths a player comes back with after passing the check. */
+export const CONTINUE_MOTHS = 3;
 const FLUTTER_MS = 110; // time per patch when flying to a tapped patch
 
 export const garmentFor = (s, level) => GARMENTS[s.order[level - 1]];
@@ -238,13 +241,14 @@ export const remaining = (s) => s.cells.filter((x) => x.item.ok && !x.eaten).len
 /** 0 easy, 1 medium, 2 hard. A game steps up after every LEVELS_PER_TIER levels. */
 const tierFor = (difficulty, level) => Math.min(2, difficulty + Math.floor((level - 1) / LEVELS_PER_TIER));
 
-function buildLevel(s, rng) {
+/** `kept` carries the rule and the moth over when a lost level is played again. */
+function buildLevel(s, rng, kept = {}) {
   const garment = garmentFor(s, s.level);
   const tier = tierFor(s.difficulty, s.level);
   const shape = garment.shapes[tier];
   const rows = shape.length;
   const cols = shape[0].length;
-  const rule = ruleFor(s.topic, rng, tier);
+  const rule = kept.rule ?? ruleFor(s.topic, rng, tier);
   const spots = [];
   const lookup = []; // grid position -> index in cells, for cellAt()
   shape.forEach((row, r) => [...row].forEach((ch, c) => {
@@ -258,10 +262,11 @@ function buildLevel(s, rng) {
   const flags = rng.shuffle(spots.map((_, i) => i < right));
   const cells = spots.map(([r, c], i) => ({ id: `${r}-${c}`, r, c, eaten: false, item: rule.item(rng, flags[i]) }));
 
-  // Start on the patch nearest the middle.
+  // A new garment starts on the patch nearest the middle.
   const far = ([r, c]) => Math.hypot(r - (rows - 1) / 2, c - (cols - 1) / 2);
-  const start = spots.reduce((a, b) => (far(b) < far(a) ? b : a));
-  const pocket = s.level > 1 ? rng.pick(cells.filter((x) => x.r !== start[0] || x.c !== start[1])).id : null;
+  const [r0, c0] = spots.reduce((a, b) => (far(b) < far(a) ? b : a));
+  const moth = kept.moth ?? { r: r0, c: c0, facing: 'up' };
+  const pocket = s.level > 1 ? rng.pick(cells.filter((x) => x.r !== moth.r || x.c !== moth.c)).id : null;
 
   return {
     ...s,
@@ -273,9 +278,8 @@ function buildLevel(s, rng) {
     rule,
     cells,
     lookup,
-    start,
     pocket,
-    moth: { r: start[0], c: start[1], facing: 'up' },
+    moth,
     goal: null,
     pests: [],
     spawnIn: 3500,
@@ -311,6 +315,13 @@ export function nextLevel(s) {
   return buildLevel({ ...s, level: s.level + 1 }, makeRng(s.seed));
 }
 
+/** Passed the check: the same garment and rule with fresh patches, and no score. */
+export function continueGame(s) {
+  if (s.phase !== 'lesson' || !isPassed(s.lesson)) return s;
+  const back = { ...s, lesson: null, moths: CONTINUE_MOTHS, score: 0, misses: [] };
+  return buildLevel(back, makeRng(s.seed), { rule: s.rule, moth: s.moth });
+}
+
 const fx = (s, type) => ({ n: s.fx.n + 1, type });
 
 function loseMoth(s, oops) {
@@ -342,7 +353,8 @@ export function munch(s) {
   const cells = s.cells.map((x) => (x === cell ? { ...x, eaten: true } : x));
 
   if (!cell.item.ok) {
-    const miss = { rule: s.rule.parts, parts: cell.item.parts, why: cell.item.why };
+    const { parts, why, work = why } = cell.item;
+    const miss = { level: s.level, rule: s.rule.parts, parts, why, work };
     return loseMoth({ ...s, cells, misses: [...s.misses, miss] }, { type: 'wrong', ...miss });
   }
 
@@ -396,7 +408,7 @@ function flyOn(s, ms) {
   return { ...next, goal: there ? null : { r, c, wait: FLUTTER_MS } };
 }
 
-/** After a mistake: same garment, back to the start, pests shooed away. */
+/** After a mistake: carry on from the same patch, with the pests shooed away. */
 export function resume(s) {
   if (s.phase !== 'oops') return s;
   return {
@@ -406,7 +418,6 @@ export function resume(s) {
     pests: [],
     spawnIn: 3000,
     grace: GRACE_MS,
-    moth: { r: s.start[0], c: s.start[1], facing: 'up' },
   };
 }
 
@@ -548,6 +559,11 @@ export function reducer(s, action) {
     case 'hide': return s.phase === 'playing' ? togglePause(s) : s;
     case 'resume': return resume(s);
     case 'next': return nextLevel(s);
+    case 'learn': return startLesson(s);
+    case 'teach': return showLesson(s);
+    case 'question': return nextQuestion(s);
+    case 'answer': return answer(s, action.index);
+    case 'continue': return continueGame(s);
     default: return s;
   }
 }

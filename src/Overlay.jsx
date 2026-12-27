@@ -1,26 +1,10 @@
-import { useEffect, useRef } from 'react';
-import { PESTS, SIZES, garmentFor } from './engine.js';
+import Actions from './Actions.jsx';
+import { CONTINUE_MOTHS, PESTS, SIZES, garmentFor } from './engine.js';
+import { CHECK_LENGTH, PASS_RIGHT, missesHere } from './lesson.js';
+import Lesson from './Lesson.jsx';
 import { LEVELS } from './Menu.jsx';
 import Parts from './Parts.jsx';
 import { Moth, Pest } from './Sprites.jsx';
-
-function Actions({ primary, onPrimary, onQuit }) {
-  const ref = useRef(null);
-  const shownAt = useRef(0);
-  useEffect(() => {
-    shownAt.current = performance.now();
-    ref.current.focus();
-  }, []);
-  return (
-    <div className="actions">
-      {/* Ignore the first moment, so mashing the munch key can't skip the explanation. */}
-      <button ref={ref} type="button" className="primary" onClick={() => performance.now() - shownAt.current > 500 && onPrimary()}>
-        {primary}
-      </button>
-      {onQuit && <button type="button" className="plain" onClick={onQuit}>Back to the wardrobe</button>}
-    </div>
-  );
-}
 
 const moths = (n) => `${n} ${n === 1 ? 'moth' : 'moths'} left`;
 
@@ -51,7 +35,7 @@ export default function Overlay({ game, best, dispatch, onQuit, onRestart }) {
     body = (
       <>
         <h2>Paused</h2>
-        <Actions primary="Keep munching" onPrimary={() => dispatch({ type: 'pause' })} onQuit={onQuit} />
+        <Actions primary="Keep munching" onPrimary={() => dispatch({ type: 'pause' })} others={[['Back to the wardrobe', onQuit]]} />
       </>
     );
   } else if (phase === 'oops') {
@@ -80,6 +64,8 @@ export default function Overlay({ game, best, dispatch, onQuit, onRestart }) {
         <Actions primary={`On to the ${inText}`} onPrimary={() => dispatch({ type: 'next' })} />
       </>
     );
+  } else if (phase === 'lesson') {
+    body = <Lesson game={game} dispatch={dispatch} onRestart={onRestart} />;
   } else {
     body = (
       <>
@@ -96,14 +82,26 @@ export default function Overlay({ game, best, dispatch, onQuit, onRestart }) {
             </ul>
           </div>
         )}
-        <Actions primary="Play again" onPrimary={onRestart} onQuit={onQuit} />
+        <p>
+          {missesHere(game).length > 0 ? 'Take a short lesson, then get' : 'Get'} {PASS_RIGHT} out of {CHECK_LENGTH} questions
+          right to carry on from here with {CONTINUE_MOTHS} moths and a score of zero.
+        </p>
+        <Actions
+          primary={`Continue from level ${game.level}`}
+          onPrimary={() => dispatch({ type: 'learn' })}
+          others={[['Start over', onRestart], ['Back to the wardrobe', onQuit]]}
+        />
       </>
     );
   }
 
+  // A new key for each screen moves the focus and the scroll back to the top.
+  const { step, answers = [], picked } = game.lesson ?? {};
+  const screen = `${phase} ${step} ${answers.length - (picked == null ? 0 : 1)}`;
+
   return (
-    <div className="veil">
-      <div className="dialog" role="dialog" aria-modal="true" aria-live="assertive" key={phase}>{body}</div>
+    <div className="veil" key={screen}>
+      <div className="dialog" role="dialog" aria-modal="true" aria-live={phase === 'lesson' ? undefined : 'assertive'}>{body}</div>
     </div>
   );
 }

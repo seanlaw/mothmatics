@@ -172,6 +172,30 @@ li:last-child .tag-sample { font-size: 17px; }
 .review h3 { font-size: 16px; margin-bottom: 4px; }
 .review li { padding: 4px 0; }
 .review .parts-row { justify-content: flex-start; }
+.teach { display: grid; gap: 14px; text-align: left; }
+.teach section { display: grid; gap: 8px; }
+.teach h3 { font-size: 16px; }
+.teach ul { background: #ece7df; border-radius: 8px; padding: 8px 16px; }
+.teach li { padding: 4px 0; font-weight: 700; }
+.teach .parts-row, .explain .parts-row { display: inline; }
+.teach .mixed, .explain .mixed { vertical-align: middle; margin: 0 0.28em 0 0; }
+.teach .parts-row > :not(.mixed), .explain .parts-row > :not(.mixed) { margin-right: 0.28em; }
+.progress { display: flex; justify-content: center; gap: 8px; }
+.progress span { width: 26px; height: 26px; border-radius: 50%; border: 2px dashed #b8aea2; display: grid; place-items: center; font-size: 15px; line-height: 1; font-weight: 700; color: #fff; }
+.progress .is-right { background: #2b7a4b; border: 0; }
+.progress .is-wrong { background: #b3391f; border: 0; }
+.choices { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.choice { position: relative; padding: 9px; border-radius: 10px; color: var(--ink); }
+.choice > span { display: grid; place-items: center; min-height: 60px; background: var(--cotton); border-radius: 5px; font-size: 24px; font-weight: 700; line-height: 1.1; }
+.choice:disabled { cursor: default; }
+.choice b { position: absolute; top: -7px; right: -7px; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; line-height: 1; color: #fff; }
+.choice.is-right { box-shadow: 0 0 0 4px #2b7a4b; }
+.choice.is-right b { background: #2b7a4b; }
+.choice.is-wrong { box-shadow: 0 0 0 4px #b3391f; }
+.choice.is-wrong b { background: #b3391f; }
+.choice.is-other { opacity: 0.45; }
+.explain { display: grid; gap: 8px; text-align: left; }
+.dialog h2:focus { outline: none; }
 .actions { display: grid; gap: 8px; }
 .actions button { min-height: 50px; border-radius: 10px; }
 .primary { background: var(--wardrobe); color: #fff; font-weight: 700; }

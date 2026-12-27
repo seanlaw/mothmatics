@@ -3,7 +3,9 @@
 // Each topic has rule(rng, tier) which returns:
 //   text    the instruction shown above the board
 //   parts   the same instruction as display parts (so fractions can be stacked)
-//   item(rng, ok) -> { parts, ok, why }   one patch, right or wrong on purpose
+//   item(rng, ok) -> { parts, ok, why, work? }   one patch, right or wrong on purpose,
+//           with a one-line reason and, where it helps, the full working
+//   lesson  { idea, examples?, tip? }   how the rule works, each shown as parts
 //
 // `parts` is a list of strings and fractions. A fraction is { w?, n, d }.
 // tier is 0 (easy), 1 (medium) or 2 (hard).
@@ -37,7 +39,7 @@ function attempt(make) {
   throw new Error('No question found');
 }
 
-const rule = (parts, item) => ({ parts, text: toText(parts), item });
+const rule = (parts, item, lesson) => ({ parts, text: toText(parts), item, lesson });
 
 /* ---------- Whole numbers ---------- */
 
@@ -63,6 +65,10 @@ function multiplication(rng, tier) {
           return p[0] > 0 && p[1] > 0 && p[0] * p[1] !== target && p;
         });
     return { parts: [`${a} × ${b}`], ok, why: [`${a} × ${b} = ${a * b}`] };
+  }, {
+    idea: [`A product is what you get when you multiply. Work up through the numbers to find the pairs that make ${target}.`],
+    examples: pairs.filter(([x, y]) => x <= y).map(([x, y]) => [`${x} × ${y} = ${target}`]),
+    tip: ['Pairs work both ways round, so swap the numbers and it still fits.'],
   });
 }
 
@@ -76,8 +82,21 @@ function division(rng, tier) {
       return v > 0 && v;
     });
     return { parts: [`${q * divisor} ÷ ${divisor}`], ok, why: [`${q * divisor} ÷ ${divisor} = ${q}`] };
+  }, {
+    idea: [`A quotient is the answer to a division. To check one, multiply the second number by ${target}. If you get the first number, it fits.`],
+    examples: [[`${[1, 2, 3, 4, 5].map((i) => `${target * i} ÷ ${i}`).join(', ')} and so on`]],
   });
 }
+
+const MULTIPLE_TIPS = {
+  2: 'Multiples of 2 end in 0, 2, 4, 6 or 8.',
+  3: 'Add up the digits. If that makes a multiple of 3, so is the number.',
+  4: 'Or halve it twice. If you get a whole number, it fits.',
+  5: 'Multiples of 5 end in 0 or 5.',
+  6: 'It must be even, and its digits must add up to a multiple of 3.',
+  9: 'Add up the digits. If that makes a multiple of 9, so is the number.',
+  10: 'Multiples of 10 end in 0.',
+};
 
 function multiples(rng, tier) {
   const base = rng.pick([[2, 3, 4, 5, 10], [3, 4, 6, 7, 8, 9], [6, 7, 8, 9, 11, 12, 13, 14, 15]][tier]);
@@ -94,6 +113,10 @@ function multiples(rng, tier) {
         ? [`${n} is smaller than ${base}, the first multiple of ${base}`]
         : [`${n} falls between ${base} × ${k} = ${base * k} and ${base} × ${k + 1} = ${base * (k + 1)}`];
     return { parts: [String(n)], ok, why };
+  }, {
+    idea: [`Multiples of ${base} are the numbers you land on when you count up in ${base}s.`],
+    examples: [[`${[1, 2, 3, 4, 5].map((i) => base * i).join(', ')} and so on`]],
+    tip: [`To check a number, divide it by ${base}. If nothing is left over, it fits.`, MULTIPLE_TIPS[base]].filter(Boolean),
   });
 }
 
@@ -119,6 +142,10 @@ function factors(rng, tier) {
         ? [`${n} is bigger than ${target}, so it can't be a factor of ${target}`]
         : [`${target} ÷ ${n} leaves a remainder of ${target % n}`];
     return { parts: [String(n)], ok, why };
+  }, {
+    idea: [`A factor of ${target} divides into it with nothing left over. Factors come in pairs, so work up from 1.`],
+    examples: good.filter((n) => n * n <= target).map((n) => [`${n} × ${target / n} = ${target}`]),
+    tip: [`Every number in those pairs is a factor. ${target * 2} isn't one: it's a multiple, and a factor is never bigger than the number.`],
   });
 }
 
@@ -153,10 +180,26 @@ const describeKind = {
 };
 
 const TYPE_RULES = [
-  { text: 'Proper fractions', kinds: ['proper'] },
-  { text: 'Improper fractions', kinds: ['improper', 'improper', 'whole'] },
-  { text: 'Mixed numbers', kinds: ['mixed'] },
-  { text: 'Fractions equal to a whole number', kinds: ['whole'] },
+  {
+    text: 'Proper fractions',
+    kinds: ['proper'],
+    idea: 'A proper fraction is less than 1, so its top number is smaller than its bottom number.',
+  },
+  {
+    text: 'Improper fractions',
+    kinds: ['improper', 'improper', 'whole'],
+    idea: 'An improper fraction is 1 or more, so its top number is the same as its bottom number or bigger.',
+  },
+  {
+    text: 'Mixed numbers',
+    kinds: ['mixed'],
+    idea: 'A mixed number has a whole number with a fraction beside it.',
+  },
+  {
+    text: 'Fractions equal to a whole number',
+    kinds: ['whole'],
+    idea: 'A fraction is a division: top divided by bottom. It equals a whole number when nothing is left over.',
+  },
 ];
 
 function fractionTypes(rng, tier) {
@@ -167,7 +210,7 @@ function fractionTypes(rng, tier) {
     const kind = r.pick(ok ? chosen.kinds : wrong);
     const f = makeKind[kind](r, max);
     return { parts: [f], ok, why: describeKind[kind](f) };
-  });
+  }, { idea: [chosen.idea] });
 }
 
 function equivalents(rng, tier) {
@@ -201,6 +244,13 @@ function equivalents(rng, tier) {
     const why = s.d === f.d ? [f, 'is already in simplest form'] : [f, 'simplifies to', show(s)];
     if (!ok) why.push('and the target is', frac(simplest.n, simplest.d));
     return { parts: [f], ok, why };
+  }, {
+    idea: ['Multiply or divide the top and bottom by the same number, and the fraction stays the same size.'],
+    examples: [
+      ...(scale > 1 ? [[target, '=', base, `(both ÷ ${scale})`]] : []),
+      ...[2, 3, 4].filter((k) => k !== scale).slice(0, 2).map((k) => [base, '=', frac(n * k, d * k), `(both × ${k})`]),
+    ],
+    tip: ['Adding the same number to both changes the size:', frac(n + 1, d + 1), 'is not equal to', base],
   });
 }
 
@@ -234,6 +284,37 @@ function solveFor(r, target, tier) {
   });
 }
 
+/** a op b with every step shown. */
+function workOut({ a, op, b }) {
+  const steps = [a, op, b];
+  let raw;
+  if (op === '+' || op === '−') {
+    const d = (a.d * b.d) / gcd(a.d, b.d);
+    const [x, y] = [a, b].map((f) => (f.n * d) / f.d);
+    if (a.d !== b.d) steps.push('=', frac(x, d), op, frac(y, d));
+    raw = frac(op === '+' ? x + y : x - y, d);
+  } else {
+    const by = op === '×' ? b : frac(b.d, b.n);
+    if (op === '÷') steps.push('=', a, '×', by);
+    raw = frac(a.n * by.n, a.d * by.d);
+  }
+  steps.push('=', raw);
+  const simple = reduce(raw);
+  if (simple.d !== raw.d) steps.push('=', show(simple));
+  return steps;
+}
+
+const EXPRESSION_LESSONS = [
+  { idea: ['When the bottom numbers match, add or subtract the top numbers and keep the bottom. Then simplify.'] },
+  {
+    idea: ['Make the bottom numbers match first. Then add or subtract the top numbers, and simplify.'],
+    tip: ['Whatever you multiply the bottom by, multiply the top by it too.'],
+  },
+  {
+    idea: ['To add or subtract, make the bottom numbers match first. To multiply, multiply the tops and multiply the bottoms. To divide, flip the second fraction and multiply.'],
+  },
+];
+
 function expressions(rng, tier) {
   const pool = EXPRESSION_TARGETS[tier].map(([n, d]) => ({ n, d }));
   const target = rng.pick(pool);
@@ -241,8 +322,8 @@ function expressions(rng, tier) {
   return rule(['Expressions equal to', show(target)], (r, ok) => {
     const value = ok ? target : r.pick(others);
     const { a, op, b } = solveFor(r, value, tier);
-    return { parts: [a, op, b], ok, why: [a, op, b, '=', show(value)] };
-  });
+    return { parts: [a, op, b], ok, why: [a, op, b, '=', show(value)], work: workOut({ a, op, b }) };
+  }, EXPRESSION_LESSONS[tier]);
 }
 
 export const TOPICS = [

@@ -78,6 +78,17 @@ describe('munching', () => {
     expect(g.resume(s).phase).toBe('playing');
   });
 
+  it('keeps the moth where it lost its life, with the pests gone', () => {
+    let s = start();
+    const corner = { ...s.moth, r: 0, c: 0 };
+    s = { ...s, moth: corner, grace: 0, pests: [pest('spider', 0, 0, 'up', { wait: 500 }), pest('kitten', 0, 1, 'left')] };
+    s = g.tick(s, 50);
+    expect(s.phase).toBe('oops');
+    s = g.resume(s);
+    expect(s).toMatchObject({ phase: 'playing', moth: corner, pests: [] });
+    expect(s.grace).toBeGreaterThan(2000);
+  });
+
   it('ends the game when the moths run out', () => {
     let s = start();
     for (let i = 0; i < 5; i++) s = g.munch(put(g.resume(s), s.cells.find((x) => !x.item.ok && !x.eaten)));

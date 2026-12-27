@@ -3,14 +3,17 @@
 import { makeRng } from './random.js';
 import { ruleFor } from './topics.js';
 
-// Garments are the levels. "x" is a knitted patch and "." is empty air.
+/** Every board is SIZE × SIZE patches. */
+export const SIZE = 8;
+
+// Garments are the levels. Each one brings a new rule and a new yarn.
 export const GARMENTS = [
-  { name: 'Scarf', yarn: 'mustard', shape: ['xxxxx', 'xxxxx', 'xxxxx', 'xxxxx'] },
-  { name: 'Sock', yarn: 'berry', shape: ['xxx..', 'xxx..', 'xxx..', 'xxxxx', 'xxxxx'] },
-  { name: 'Beanie', yarn: 'sky', shape: ['..x..', '.xxx.', 'xxxxx', 'xxxxx', 'xxxxx'] },
-  { name: 'Sweater', yarn: 'tomato', shape: ['xx.xx', 'xxxxx', 'xxxxx', '.xxx.', '.xxx.'] },
-  { name: 'Trousers', yarn: 'lilac', shape: ['xxxxx', 'xxxxx', 'xx.xx', 'xx.xx', 'xx.xx'] },
-  { name: 'Blanket', yarn: 'mint', shape: ['xxxxx', 'xxxxx', 'xxxxx', 'xxxxx', 'xxxxx'] },
+  { name: 'Scarf', yarn: 'mustard' },
+  { name: 'Sock', yarn: 'berry' },
+  { name: 'Beanie', yarn: 'sky' },
+  { name: 'Sweater', yarn: 'tomato' },
+  { name: 'Mitten', yarn: 'lilac' },
+  { name: 'Blanket', yarn: 'mint' },
 ];
 
 export const DIRS = { up: [-1, 0], down: [1, 0], left: [0, -1], right: [0, 1] };
@@ -20,34 +23,30 @@ const OPPOSITE = { up: 'down', down: 'up', left: 'right', right: 'left' };
 export const PESTS = {
   mothball: { name: 'Mothball', from: 1, step: 620, life: 99, about: 'Rolls in a straight line.' },
   needle: { name: 'Needle', from: 2, step: 900, life: 9, about: 'Mends the holes you made.' },
-  spider: { name: 'Spider', from: 3, step: 760, life: 12, about: 'Turns without warning.' },
-  kitten: { name: 'Kitten', from: 4, step: 980, life: 9, about: 'Chases you.' },
+  spider: { name: 'Spider', from: 3, step: 760, life: 18, about: 'Turns without warning.' },
+  kitten: { name: 'Kitten', from: 4, step: 980, life: 12, about: 'Chases you.' },
 };
 
 const WARNING_MS = 1300;
 const GRACE_MS = 2200;
 const MAX_MOTHS = 5;
+const FLUTTER_MS = 110; // time per patch when flying to a tapped patch
 
 export const garmentFor = (level) => GARMENTS[(level - 1) % GARMENTS.length];
-export const cellAt = (s, r, c) => s.cells.find((x) => x.r === r && x.c === c);
+export const cellAt = (s, r, c) => (r >= 0 && r < SIZE && c >= 0 && c < SIZE ? s.cells[r * SIZE + c] : undefined);
 export const remaining = (s) => s.cells.filter((x) => x.item.ok && !x.eaten).length;
 
 function buildLevel(s, rng) {
   const garment = garmentFor(s.level);
   const tier = Math.min(2, s.difficulty + Math.floor((s.level - 1) / GARMENTS.length));
   const rule = ruleFor(s.topic, rng, tier);
-  const spots = [];
-  garment.shape.forEach((row, r) => [...row].forEach((ch, c) => ch === 'x' && spots.push([r, c])));
+  const spots = Array.from({ length: SIZE * SIZE }, (_, i) => [Math.floor(i / SIZE), i % SIZE]);
 
-  const right = Math.round(spots.length * (0.4 + rng.next() * 0.12));
+  const right = Math.round(spots.length * (0.32 + rng.next() * 0.08));
   const flags = rng.shuffle(spots.map((_, i) => i < right));
   const cells = spots.map(([r, c], i) => ({ id: `${r}-${c}`, r, c, eaten: false, item: rule.item(rng, flags[i]) }));
 
-  // Start near the middle of the garment.
-  const mid = [(garment.shape.length - 1) / 2, 2];
-  const start = [...spots].sort(
-    (a, b) => Math.hypot(a[0] - mid[0], a[1] - mid[1]) - Math.hypot(b[0] - mid[0], b[1] - mid[1]),
-  )[0];
+  const start = [SIZE / 2 - 1, SIZE / 2 - 1];
   const pocket = s.level > 1 ? rng.pick(cells.filter((x) => x.r !== start[0] || x.c !== start[1])).id : null;
 
   return {
@@ -59,6 +58,7 @@ function buildLevel(s, rng) {
     start,
     pocket,
     moth: { r: start[0], c: start[1], facing: 'up' },
+    goal: null,
     pests: [],
     spawnIn: 3500,
     grace: GRACE_MS,
@@ -95,7 +95,7 @@ const fx = (s, type) => ({ n: s.fx.n + 1, type });
 
 function loseMoth(s, oops) {
   const moths = s.moths - 1;
-  return { ...s, moths, streak: 0, phase: moths > 0 ? 'oops' : 'over', oops, fx: fx(s, 'oops') };
+  return { ...s, moths, goal: null, streak: 0, phase: moths > 0 ? 'oops' : 'over', oops, fx: fx(s, 'oops') };
 }
 
 function checkCaught(s) {
@@ -141,12 +141,31 @@ export function munch(s) {
   const spare = s.level % 3 === 0 && s.moths < MAX_MOTHS;
   return {
     ...next,
+    goal: null,
     phase: 'cleared',
     score: next.score + 50,
     moths: spare ? s.moths + 1 : s.moths,
     spare,
     fx: fx(s, 'clear'),
   };
+}
+
+/** Tap a patch to fly there. Tap the moth's own patch to munch. */
+export function tap(s, r, c) {
+  if (s.phase !== 'playing') return s;
+  if (s.moth.r === r && s.moth.c === c) return munch({ ...s, goal: null });
+  return flyOn({ ...s, goal: { r, c, wait: 0 } }, 0);
+}
+
+function flyOn(s, ms) {
+  if (!s.goal) return s;
+  const wait = s.goal.wait - ms;
+  if (wait > 0) return { ...s, goal: { ...s.goal, wait } };
+  const { r, c } = s.goal;
+  const next = move(s, stepToward(s, r, c));
+  if (next.phase !== 'playing') return next;
+  const there = next.moth.r === r && next.moth.c === c;
+  return { ...next, goal: there ? null : { r, c, wait: FLUTTER_MS } };
 }
 
 /** After a mistake: same garment, back to the start, pests shooed away. */
@@ -169,7 +188,7 @@ export function togglePause(s) {
   return s;
 }
 
-/** First step of the shortest path to a patch, used for taps on far patches. */
+/** First step of the shortest path to a patch, used by taps and by the kitten. */
 export function stepToward(s, r, c) {
   const seen = new Set([`${s.moth.r}-${s.moth.c}`]);
   let edge = [{ r: s.moth.r, c: s.moth.c, first: null }];
@@ -192,7 +211,7 @@ export function stepToward(s, r, c) {
 }
 
 const speedUp = (s) => Math.max(0.6, 1.25 - s.difficulty * 0.15 - s.level * 0.04);
-const crowd = (level) => (level < 3 ? 1 : level < 6 ? 2 : 3);
+const crowd = (level) => (level < 3 ? 2 : level < 6 ? 3 : 4);
 
 function spawn(s, rng) {
   const kinds = Object.keys(PESTS).filter((k) => PESTS[k].from <= s.level);
@@ -226,7 +245,9 @@ function steer(s, p, rng) {
   return stepToward({ ...s, moth: p }, s.moth.r, s.moth.c) ?? rng.pick(ways);
 }
 
-export function tick(s, ms) {
+export function tick(before, ms) {
+  if (before.phase !== 'playing') return before;
+  const s = flyOn(before, ms);
   if (s.phase !== 'playing') return s;
   if (!s.pestsOn) return s.grace > 0 ? { ...s, grace: Math.max(0, s.grace - ms) } : s;
 
@@ -291,13 +312,9 @@ export function reducer(s, action) {
   if (!s) return s;
   switch (action.type) {
     case 'tick': return tick(s, action.ms);
-    case 'move': return move(s, action.dir);
+    case 'move': return move({ ...s, goal: null }, action.dir);
     case 'munch': return munch(s);
-    case 'tap': {
-      if (s.moth.r === action.r && s.moth.c === action.c) return munch(s);
-      const dir = stepToward(s, action.r, action.c);
-      return dir ? move(s, dir) : s;
-    }
+    case 'tap': return tap(s, action.r, action.c);
     case 'pause': return togglePause(s);
     case 'hide': return s.phase === 'playing' ? togglePause(s) : s;
     case 'resume': return resume(s);

@@ -57,7 +57,7 @@ export default function Menu({ settings, onChange, onStart }) {
       <section className="help">
         <div>
           <h2>How to play</h2>
-          <p>Move with the arrow keys and press Space to munch. On a touch screen, tap a patch to flutter toward it and tap the moth to munch.</p>
+          <p>Move with the arrow keys and press Space to munch. On a touch screen, tap a patch to fly there, then tap the moth to munch.</p>
           <p>A wrong bite costs a moth, and so does bumping into a pest. From the second garment on, one patch has a pocket. Nothing can catch you in there.</p>
         </div>
         <ul className="pest-list">

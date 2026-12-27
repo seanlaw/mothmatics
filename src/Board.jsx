@@ -1,11 +1,13 @@
 import { memo } from 'react';
-import { DIRS } from './engine.js';
+import { DIRS, SIZE } from './engine.js';
 import Parts from './Parts.jsx';
 import { Hole, Moth, Pest } from './Sprites.jsx';
 import { toText } from './topics.js';
 
 const Patch = memo(function Patch({ cell, active, pocket, onTap }) {
-  const long = toText(cell.item.parts).length > 6;
+  const { parts } = cell.item;
+  const stacked = parts.some((p) => typeof p !== 'string');
+  const size = stacked ? (parts.length > 1 ? 'sum' : 'fraction') : toText(parts).length > 4 ? 'text' : 'number';
   return (
     <div
       className={`patch ${active ? 'is-active' : ''} ${pocket ? 'has-pocket' : ''} ${(cell.r + cell.c) % 2 ? 'is-odd' : ''}`}
@@ -17,7 +19,7 @@ const Patch = memo(function Patch({ cell, active, pocket, onTap }) {
       }}
     >
       {cell.eaten ? <Hole /> : (
-        <span className={`label ${long ? 'is-long' : ''}`}><Parts parts={cell.item.parts} /></span>
+        <span className={`label is-${size}`}><Parts parts={parts} /></span>
       )}
     </div>
   );
@@ -28,7 +30,7 @@ const at = (r, c) => ({ transform: `translate(calc(var(--cw) * ${c}), calc(var(-
 export default function Board({ game, onTap }) {
   const { garment, moth, cells, pocket, pests } = game;
   return (
-    <div className={`board yarn-${garment.yarn}`} style={{ '--rows': garment.shape.length }}>
+    <div className={`board yarn-${garment.yarn}`} style={{ '--size': SIZE }}>
       {cells.map((cell) => (
         <Patch
           key={cell.id}

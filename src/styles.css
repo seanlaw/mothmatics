@@ -74,16 +74,16 @@ li:last-child .tag-sample { font-size: 17px; }
 .pest-list strong { display: block; }
 
 /* Game */
+@property --cw { syntax: '<length>'; inherits: true; initial-value: 0px; }
+@property --ch { syntax: '<length>'; inherits: true; initial-value: 0px; }
 .game {
-  --chrome: 236px;
-  --cw: min((100vw - 28px) / 5, 128px, (100dvh - var(--chrome)) / 5 / 0.94);
-  --ch: calc(var(--cw) * 0.94);
-  min-height: 100dvh;
+  height: 100dvh;
   display: grid;
-  grid-template-rows: auto auto 1fr auto;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
   justify-items: center;
-  gap: 10px;
-  padding: 10px 14px;
+  gap: 8px;
+  padding: 10px clamp(4px, 1.5vw, 20px);
+  overflow: hidden;
   user-select: none;
   -webkit-user-select: none;
 }
@@ -99,33 +99,47 @@ li:last-child .tag-sample { font-size: 17px; }
 .rule .frac { font-size: 0.72em; }
 .rule p { font-size: 15px; margin-top: 2px; }
 
-.stage { align-self: center; padding: 6px 0; }
-.board { position: relative; display: grid; grid-template-columns: repeat(5, var(--cw)); grid-template-rows: repeat(var(--rows), var(--ch)); touch-action: manipulation; }
-.patch { position: relative; background: var(--stitches), var(--yarn); display: flex; align-items: flex-end; justify-content: center; padding-bottom: 7%; cursor: pointer; }
-.patch::before { content: ''; position: absolute; inset: 0; border: 1.5px dashed rgb(255 255 255 / 0.45); pointer-events: none; }
+/* The stage takes whatever room is left, and the board fills it. Patches may be
+   wider or taller than square, within limits, to use the shape of the screen. */
+.stage { width: 100%; height: 100%; container-type: size; display: grid; place-items: center; }
+.board {
+  --cw: min(100cqw / var(--size), (100cqh - 10px) / var(--size) * 1.7);
+  --ch: min((100cqh - 10px) / var(--size), 100cqw / var(--size) * 1.5);
+  position: relative; display: grid; margin-top: 6px; touch-action: manipulation;
+  grid-template: repeat(var(--size), var(--ch)) / repeat(var(--size), var(--cw));
+}
+.patch { position: relative; background: var(--stitches), var(--yarn); display: flex; align-items: flex-end; justify-content: center; padding-bottom: calc(var(--ch) * 0.05); cursor: pointer; }
+.patch::before { content: ''; position: absolute; inset: 0; border: 1px dashed rgb(255 255 255 / 0.45); pointer-events: none; }
 .patch.is-odd { background: var(--stitches), color-mix(in srgb, var(--yarn), #000 13%); }
 .label {
-  position: relative; display: grid; place-items: center; width: 86%; height: 52%;
+  position: relative; container-type: size; display: grid; place-items: center;
+  width: calc(100% - max(3px, var(--cw) * 0.08)); height: 63%;
   background: var(--cotton); color: var(--ink); border-radius: 5px; box-shadow: 0 2px 0 rgb(0 0 0 / 0.28);
-  font-weight: 700; font-size: calc(var(--cw) * 0.24); line-height: 1; white-space: nowrap;
+  font-weight: 700; line-height: 1; white-space: nowrap;
 }
-.label.is-long { font-size: calc(var(--cw) * 0.2); }
-.label .parts-row { flex-wrap: nowrap; gap: 0.2em; }
-.patch.is-active .label { box-shadow: 0 0 0 4px var(--pop); }
-.patch.is-active::before { border: 4px solid var(--pop); }
+.label .parts { display: flex; line-height: 1; }
+.label .parts-row { flex-wrap: nowrap; gap: 0.1em; }
+.label .frac { font-size: 1em; line-height: 1; }
+.label .frac span { padding: 0 0.04em; }
+.is-number .parts-row { font-size: min(46cqw, 74cqh); }
+.is-text .parts-row { font-size: min(24cqw, 62cqh); word-spacing: -0.12em; }
+.is-fraction .parts-row { font-size: min(38cqw, 45cqh); }
+.is-sum .parts-row { font-size: min(27cqw, 45cqh); }
+.patch.is-active .label { box-shadow: 0 0 0 3px var(--pop); }
+.patch.is-active::before { border: 3px solid var(--pop); }
 .has-pocket::after {
-  content: ''; position: absolute; inset: 30% 3% 2%; border-radius: 4px 4px 22px 22px; pointer-events: none;
-  border: 3px dashed #fff; border-top: 7px solid #fff;
+  content: ''; position: absolute; inset: 22% 1px 1px; border-radius: 4px 4px 16px 16px; pointer-events: none;
+  border: 3px dashed #fff; border-top: 5px solid #fff;
 }
 .hole { position: absolute; inset: 0; width: 100%; height: 100%; }
 .hole-gap { fill: var(--wardrobe-deep); }
 .hole-thread { fill: none; stroke: var(--yarn); stroke-width: 3; stroke-linecap: round; }
 
 .actor { position: absolute; top: 0; left: 0; width: var(--cw); height: var(--ch); display: flex; justify-content: center; align-items: flex-start; pointer-events: none; transition: transform 0.11s ease-out; z-index: 2; }
-.actor .sprite { width: calc(var(--cw) * 0.62); filter: drop-shadow(0 3px 0 rgb(0 0 0 / 0.3)); }
+.actor .sprite { width: min(var(--ch) * 0.57, var(--cw) * 0.8); margin-top: calc(var(--ch) * -0.12); filter: drop-shadow(0 3px 0 rgb(0 0 0 / 0.3)); }
 .pest { transition: transform 0.28s ease-in-out; z-index: 3; }
 .is-peeking .sprite { opacity: 0.75; }
-.alert { position: absolute; top: 0; right: 6%; width: 26px; height: 26px; display: grid; place-items: center; border-radius: 50%; background: var(--pop); color: var(--ink); font-weight: 700; animation: pulse 0.4s infinite alternate; }
+.alert { position: absolute; top: 0; right: 2%; width: 20px; height: 20px; font-size: 15px; line-height: 1; display: grid; place-items: center; border-radius: 50%; background: var(--pop); color: var(--ink); font-weight: 700; animation: pulse 0.4s infinite alternate; }
 .is-safe .sprite { animation: blink 0.36s infinite alternate; }
 .wing { transform-origin: 50px 40px; animation: flap 0.45s infinite alternate ease-in-out; }
 .just-ate { animation: gulp 0.28s; }
@@ -170,7 +184,6 @@ li:last-child .tag-sample { font-size: 17px; }
 @keyframes roll { to { rotate: 360deg; } }
 
 @media (hover: none) and (pointer: coarse) {
-  .game { --chrome: 320px; }
   .pad { display: flex; align-items: center; justify-content: space-between; width: 100%; max-width: 420px; }
   .keys { display: none; }
 }
@@ -185,6 +198,18 @@ li:last-child .tag-sample { font-size: 17px; }
   .hud { gap: 10px; }
   .lives .sprite { width: 21px; }
   .pause { padding: 0 11px; }
+}
+/* A phone on its side: controls sit either side of the board. */
+@media (hover: none) and (pointer: coarse) and (orientation: landscape) and (max-height: 520px) {
+  .game { grid-template: 'hud rule rule' auto 'hud stage munch' minmax(0, 1fr) 'arrows stage munch' auto / 176px minmax(0, 1fr) 108px; gap: 4px 10px; padding: 6px 10px; }
+  .hud { grid-area: hud; flex-wrap: wrap; align-content: start; }
+  .lives { margin-left: 0; order: 1; width: 100%; }
+  .rule { grid-area: rule; display: flex; align-items: center; gap: 14px; }
+  .rule h1 { font-size: 24px; }
+  .stage { grid-area: stage; }
+  .pad { display: contents; }
+  .arrows { grid-area: arrows; grid-template: repeat(2, 52px) / repeat(3, 54px); }
+  .munch { grid-area: munch; align-self: end; width: 104px; height: 104px; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }

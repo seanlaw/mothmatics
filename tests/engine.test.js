@@ -10,10 +10,12 @@ const clear = (s) => {
 const pest = (kind, r, c, dir, more = {}) => ({ id: 99, kind, r, c, dir, warn: 0, wait: 10, steps: 9, ...more });
 
 describe('boards', () => {
-  it('every garment is in one piece', () => {
+  it('every level is a full 8 × 8 board, all of it reachable', () => {
     let s = start();
     for (let i = 0; i < g.GARMENTS.length; i++) {
+      expect(s.cells).toHaveLength(64);
       for (const x of s.cells) {
+        expect(g.cellAt(s, x.r, x.c)).toBe(x);
         if (x.r === s.moth.r && x.c === s.moth.c) continue;
         expect(g.stepToward(s, x.r, x.c), `${s.garment.name} ${x.id}`).toBeTruthy();
       }
@@ -56,6 +58,25 @@ describe('munching', () => {
   });
 });
 
+describe('tapping', () => {
+  it('flies to a far patch, and an arrow key takes over', () => {
+    let s = g.tap(start({ pests: false }), 7, 7);
+    const flying = s;
+    for (let i = 0; i < 40; i++) s = g.tick(s, 50);
+    expect(s).toMatchObject({ moth: { r: 7, c: 7 }, goal: null });
+    s = g.reducer(flying, { type: 'move', dir: 'left' });
+    const { r, c } = s.moth;
+    for (let i = 0; i < 40; i++) s = g.tick(s, 50);
+    expect(s.moth).toMatchObject({ r, c });
+  });
+
+  it('munches when the moth itself is tapped', () => {
+    let s = start();
+    s = put(s, s.cells.find((x) => x.item.ok));
+    expect(g.tap(s, s.moth.r, s.moth.c).munched).toBe(1);
+  });
+});
+
 describe('pests', () => {
   const ready = (over) => ({ ...start(), grace: 0, spawnIn: 1e9, ...over });
 
@@ -68,13 +89,13 @@ describe('pests', () => {
   });
 
   it('a mothball rolls straight across and leaves', () => {
-    let s = ready({ pests: [pest('mothball', 3, 0, 'right')] });
+    let s = ready({ pests: [pest('mothball', 5, 0, 'right')] });
     const path = [];
     for (let i = 0; i < 200 && s.pests.length; i++) {
       path.push(s.pests[0].c);
       s = g.tick(s, 50);
     }
-    expect([...new Set(path)]).toEqual([0, 1, 2, 3, 4]);
+    expect([...new Set(path)]).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
     expect(s.pests).toEqual([]);
   });
 

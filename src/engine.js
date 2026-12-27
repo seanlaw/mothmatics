@@ -218,11 +218,12 @@ export const DIRS = { up: [-1, 0], down: [1, 0], left: [0, -1], right: [0, 1] };
 const DIR_NAMES = Object.keys(DIRS);
 const OPPOSITE = { up: 'down', down: 'up', left: 'right', right: 'left' };
 
+// `step` is the time per move in ms. It is the same on every level and difficulty.
 export const PESTS = {
-  mothball: { name: 'Mothball', from: 1, step: 620, life: 99, about: 'Rolls in a straight line.' },
-  needle: { name: 'Needle', from: 2, step: 900, life: 9, about: 'Mends the holes you made.' },
-  spider: { name: 'Spider', from: 3, step: 760, life: 18, about: 'Turns without warning.' },
-  kitten: { name: 'Kitten', from: 4, step: 1500, life: 9, about: 'Slow, but it chases you.' },
+  mothball: { name: 'Mothball', from: 1, step: 750, life: 99, about: 'Rolls in a straight line.' },
+  needle: { name: 'Needle', from: 2, step: 1090, life: 9, about: 'Mends the holes you made.' },
+  spider: { name: 'Spider', from: 3, step: 920, life: 18, about: 'Turns without warning.' },
+  kitten: { name: 'Kitten', from: 4, step: 1815, life: 9, about: 'Slow, but it chases you.' },
 };
 
 const WARNING_MS = 1300;
@@ -449,7 +450,6 @@ export function stepToward(s, r, c) {
   return null;
 }
 
-const speedUp = (s) => Math.max(0.6, 1.25 - s.tier * 0.15 - s.level * 0.04);
 /** How many pests may be out at once: never more than two. */
 const crowd = (s) => (s.tier === 0 && s.level < 3 ? 1 : 2);
 
@@ -509,7 +509,7 @@ export function tick(before, ms) {
       p.r += DIRS[dir][0];
       p.c += DIRS[dir][1];
       p.steps -= 1;
-      p.wait += PESTS[p.kind].step * speedUp(s);
+      p.wait += PESTS[p.kind].step;
       const under = cells.find((x) => x.r === p.r && x.c === p.c);
       const mothHere = s.moth.r === p.r && s.moth.c === p.c;
       if (p.kind === 'needle' && under.eaten && !mothHere) {
@@ -528,7 +528,7 @@ export function tick(before, ms) {
       nextId += 1;
       sound = fx(s, 'warn');
     }
-    spawnIn = (rng.int(3200, 5600) * speedUp(s)) | 0;
+    spawnIn = rng.int(3900, 6800);
   }
 
   return checkCaught({

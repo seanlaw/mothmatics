@@ -185,6 +185,26 @@ describe('pests', () => {
     for (const p of Object.values(others)) expect(kitten.step).toBeGreaterThan(p.step * 1.5);
   });
 
+  it('keep one speed on every level and difficulty', () => {
+    // A mothball crossing the same open row takes as long on level 15 as on level 1.
+    const crossing = (s) => {
+      const row = Array.from({ length: 5 }, (_, c) => ({ id: `0-${c}`, r: 0, c, eaten: false, item: { ok: false } }));
+      s = { ...s, cols: 5, cells: row, lookup: [0, 1, 2, 3, 4], grace: 1e9, spawnIn: 1e9, pests: [pest('mothball', 0, 0, 'right')] };
+      let ticks = 0;
+      for (; s.pests.length; ticks++) s = g.tick(s, 50);
+      return ticks;
+    };
+    const first = crossing(start());
+    for (const difficulty of [0, 1, 2]) {
+      let s = start({ difficulty });
+      expect(crossing(s), `difficulty ${difficulty}`).toBe(first);
+      for (let level = 2; level <= 15; level++) {
+        s = g.nextLevel(clear(s));
+        expect(crossing(s), `level ${level}`).toBe(first);
+      }
+    }
+  });
+
   it('a kitten closes in on the moth', () => {
     let s = ready();
     s = { ...s, moth: { ...s.moth, r: 0, c: 1 }, pests: [pest('kitten', 3, 4, 'left')] };

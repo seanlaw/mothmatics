@@ -180,8 +180,25 @@ describe('pests', () => {
     expect(g.cellAt(s, 1, 1).eaten).toBe(false);
   });
 
-  it('the kitten is clearly the slowest', () => {
-    const { kitten, ...others } = g.PESTS;
+  it('a needle never costs a life, wherever it meets the moth', () => {
+    let s = ready();
+    const { r, c } = s.moth;
+    s = { ...s, pests: [pest('needle', r, c - 1, 'right')] };
+    let met = false;
+    while (s.pests.length) {
+      s = g.tick(s, 50);
+      met ||= s.pests.some((p) => p.r === r && p.c === c);
+    }
+    expect(met).toBe(true);
+    expect(s).toMatchObject({ phase: 'playing', moths: 5 });
+    // Flying onto one is safe too.
+    s = { ...s, pests: [pest('needle', r, c + 1, 'left', { wait: 500 })] };
+    expect(g.move(s, 'right')).toMatchObject({ phase: 'playing', moths: 5, moth: { r, c: c + 1 } });
+  });
+
+  it('the kitten and spider share the slowest speed', () => {
+    const { kitten, spider, ...others } = g.PESTS;
+    expect(spider.step).toBe(kitten.step);
     for (const p of Object.values(others)) expect(kitten.step).toBeGreaterThan(p.step * 1.5);
   });
 
@@ -218,7 +235,7 @@ describe('pests', () => {
     expect(s.pests).toEqual([]);
   });
 
-  it('never number more than two', () => {
+  it('come one at a time on every difficulty', () => {
     for (const difficulty of [0, 1, 2]) {
       let s = start({ difficulty });
       let most = 0;
@@ -229,7 +246,7 @@ describe('pests', () => {
         }
         s = g.nextLevel(clear(s));
       }
-      expect(most).toBe(2);
+      expect(most).toBe(1);
     }
   });
 

@@ -221,8 +221,8 @@ const OPPOSITE = { up: 'down', down: 'up', left: 'right', right: 'left' };
 // `step` is the time per move in ms. It is the same on every level and difficulty.
 export const PESTS = {
   mothball: { name: 'Mothball', from: 1, step: 750, life: 99, about: 'Rolls in a straight line.' },
-  needle: { name: 'Needle', from: 2, step: 1090, life: 9, about: 'Mends the holes you made.' },
-  spider: { name: 'Spider', from: 3, step: 920, life: 18, about: 'Turns without warning.' },
+  needle: { name: 'Needle', from: 2, step: 1090, life: 9, harmless: true, about: 'Harmless, but it mends the holes you made.' },
+  spider: { name: 'Spider', from: 3, step: 1815, life: 9, about: 'Slow, but it turns without warning.' },
   kitten: { name: 'Kitten', from: 4, step: 1815, life: 9, about: 'Slow, but it chases you.' },
 };
 
@@ -334,7 +334,7 @@ function checkCaught(s) {
   if (s.phase !== 'playing' || s.grace > 0) return s;
   const { r, c } = s.moth;
   if (s.pocket === `${r}-${c}`) return s;
-  const hit = s.pests.find((p) => p.warn <= 0 && p.r === r && p.c === c);
+  const hit = s.pests.find((p) => !PESTS[p.kind].harmless && p.warn <= 0 && p.r === r && p.c === c);
   return hit ? loseMoth(s, { type: 'caught', pest: hit.kind }) : s;
 }
 
@@ -450,9 +450,6 @@ export function stepToward(s, r, c) {
   return null;
 }
 
-/** How many pests may be out at once: never more than two. */
-const crowd = (s) => (s.tier === 0 && s.level < 3 ? 1 : 2);
-
 function spawn(s, rng) {
   const kinds = Object.keys(PESTS).filter((k) => PESTS[k].from <= s.level);
   // Come in from any open edge, but never right on top of the moth.
@@ -523,7 +520,8 @@ export function tick(before, ms) {
 
   spawnIn -= ms;
   if (spawnIn <= 0) {
-    if (pests.length < crowd(s)) {
+    // One at a time on every difficulty: the math gets harder, not the dodging.
+    if (!pests.length) {
       pests.push(spawn({ ...s, nextId }, rng));
       nextId += 1;
       sound = fx(s, 'warn');
